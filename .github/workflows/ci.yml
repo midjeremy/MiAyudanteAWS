@@ -48,7 +48,7 @@ jobs:
           python-version: '3.14'
           cache: pip
       # Solo wheels ya compiladas: pip no ejecuta setup.py de terceros (todas las versiones van fijadas con ==)
-      - run: pip install --only-binary :all: -r ../requirements.txt
+      - run: pip install --only-binary ':all:' -r ../requirements.txt
       - run: python manage.py check
       - run: python manage.py makemigrations --check --dry-run
       - run: python manage.py migrate --noinput
