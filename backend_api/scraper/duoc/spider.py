@@ -16,7 +16,7 @@ def limpiar_dinero(texto):
 def extraer_jornadas(texto):
     """Separa 'Jornada y Modalidad: Diurna y vespertina' en cada jornada publicada."""
     valor = (texto or '').split(':', 1)[-1]
-    partes = re.split(r'\s*(?:,|/|\sy\s)\s*', valor.strip())
+    partes = re.split(r'\s*[,/]\s*|\s+y\s+', valor.strip())
     return [parte.strip() for parte in partes if parte.strip()]
 
 

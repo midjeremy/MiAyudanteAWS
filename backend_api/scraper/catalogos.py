@@ -106,7 +106,7 @@ def parsear_duraciones(textos):
     for texto in textos or []:
         limpio = re.sub(r'\s+', ' ', str(texto)).strip()
         normalizado = normalizar_texto(limpio)
-        encontrado = re.search(r'(\d+)\s*(semestre|bimestre|trimestre|ano|mes)', normalizado)
+        encontrado = re.search(r'(\d+) ?(semestre|bimestre|trimestre|ano|mes)', normalizado)
         if not encontrado:
             continue
         valor, unidad = int(encontrado.group(1)), encontrado.group(2)

@@ -1,6 +1,8 @@
 from django.http import JsonResponse
+from django.views.decorators.http import require_GET
 from scraper.models import OfertaAcademica
 
+@require_GET
 def api_catalogo_inacap(request):
     ofertas = OfertaAcademica.objects.select_related('carrera', 'sede', 'jornada', 'institucion').all()
     

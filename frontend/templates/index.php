@@ -98,8 +98,9 @@ if (isset($_GET["q"])) {
                 <p>Compara carreras, descubre tus intereses y encuentra información para tomar la mejor decisión sobre tu futuro.</p>
 
                 <form class="search-box" method="GET" action="carreras.php">
-                    <input type="text" name="q" placeholder="¿Qué carrera estás buscando?" value="<?= htmlspecialchars($busqueda) ?>" required>
-                    <button type="submit" style="background:none; border:none; cursor:pointer;">🔍</button>
+                    <label for="inicio-q" class="sr-only">¿Qué carrera estás buscando?</label>
+                    <input type="text" id="inicio-q" name="q" placeholder="¿Qué carrera estás buscando?" value="<?= htmlspecialchars($busqueda) ?>" required>
+                    <button type="submit" aria-label="Buscar" style="background:none; border:none; cursor:pointer;">🔍</button>
                 </form>
 
                 <div class="portada-buttons">

@@ -332,7 +332,7 @@ class Command(BaseCommand):
                                     )
                                     opciones_validas = len(Select(select_element_initial).options)
                                 
-                                    for i in range(1, opciones_validas):
+                                    for indice_sede in range(1, opciones_validas):
                                         # Cada selección recarga la tabla: se reintenta si el selector queda obsoleto
                                         for intento in range(1, 4):
                                             try:
@@ -342,7 +342,7 @@ class Command(BaseCommand):
                                                 driver.execute_script("arguments[0].scrollIntoView(true);", select_element)
                                                 time.sleep(0.5)
 
-                                                Select(select_element).select_by_index(i)
+                                                Select(select_element).select_by_index(indice_sede)
                                                 WebDriverWait(driver, 15).until(EC.staleness_of(select_element))
                                                 WebDriverWait(driver, 15).until(EC.presence_of_element_located((By.ID, "table-bottom")))
 
@@ -350,8 +350,8 @@ class Command(BaseCommand):
                                                 break
                                             except (StaleElementReferenceException, TimeoutException) as e_sede_tabla:
                                                 if intento == 3:
-                                                    self.stdout.write(self.style.WARNING(f"    [!] Sede {i}/{opciones_validas - 1} omitida: {type(e_sede_tabla).__name__}"))
-                                                    errores.append(f"Sede omitida en {nombre_carrera}: {i}/{opciones_validas - 1}")
+                                                    self.stdout.write(self.style.WARNING(f"    [!] Sede {indice_sede}/{opciones_validas - 1} omitida: {type(e_sede_tabla).__name__}"))
+                                                    errores.append(f"Sede omitida en {nombre_carrera}: {indice_sede}/{opciones_validas - 1}")
                                                 time.sleep(2)
 
                                 except TimeoutException:
@@ -407,8 +407,8 @@ class Command(BaseCommand):
                         enlaces_sedes = driver.find_elements(By.CSS_SELECTOR, ".enlace-sede")
                         
                         # Validar si existe en la lista, si no, agregarlo
-                        for enlace in enlaces_sedes:
-                            href = enlace.get_attribute("href")
+                        for enlace_sede in enlaces_sedes:
+                            href = enlace_sede.get_attribute("href")
                             if href and href not in lista_urls_sedes:
                                 lista_urls_sedes.append(href)
                                 self.stdout.write(self.style.SUCCESS(f"    [+] Link de sede agregado a la cola: {href.split('/')[-1]}"))
