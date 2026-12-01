@@ -5,7 +5,7 @@ from scrapy.http import HtmlResponse, Request
 
 from scraper.catalogos import (
     NIVEL_PROFESIONAL, NIVEL_TECNICO, clasificar_nivel, elegir_duracion, normalizar_jornada, parsear_duraciones,
-    region_de_sede, semestres_publicados,
+    primera_cantidad_con_unidad, region_de_sede, semestres_publicados,
 )
 from scraper.duoc.carga import cargar_items, obtener_institucion, validar_items
 from scraper.duoc.spider import DuocSpider, extraer_jornadas, limpiar_dinero, normalizar_nombre_sede
@@ -56,6 +56,9 @@ class TransformacionTests(SimpleTestCase):
     def test_extraer_jornadas(self):
         self.assertEqual(extraer_jornadas('Jornada y Modalidad: Diurna y vespertina'), ['Diurna', 'vespertina'])
         self.assertEqual(extraer_jornadas('Jornada y Modalidad: 100% online'), ['100% online'])
+        self.assertEqual(extraer_jornadas('Jornada: Diurna ,  Vespertina / Online'), ['Diurna', 'Vespertina', 'Online'])
+        # Muchos espacios sin separador: antes el patrón con \s* retrocedía en tiempo cuadrático (python:S8786)
+        self.assertEqual(extraer_jornadas('Jornada: ' + ' ' * 50000 + 'Diurna'), ['Diurna'])
 
     def test_normalizar_nombre_sede(self):
         self.assertEqual(normalizar_nombre_sede('Sede Maipú'), 'Maipú')
@@ -101,6 +104,15 @@ class CatalogosTests(SimpleTestCase):
             d = parsear_duraciones([texto])[0]
             self.assertEqual((d['valor'], d['unidad'], d['meses'], d['modalidad'], d['resumen']), esperado, texto)
         self.assertEqual(parsear_duraciones(['Consultar', '']), [])
+
+    def test_primera_cantidad_con_unidad(self):
+        self.assertEqual(primera_cantidad_con_unidad('8 semestres presencial'), (8, 'semestre'))
+        self.assertEqual(primera_cantidad_con_unidad('100 online de 18 bimestres'), (18, 'bimestre'))
+        self.assertEqual(primera_cantidad_con_unidad('carrera de 4anos'), (4, 'ano'))
+        self.assertIsNone(primera_cantidad_con_unidad('8  semestres'))  # el texto llega normalizado: un espacio
+        self.assertIsNone(primera_cantidad_con_unidad('consultar'))
+        # Una racha larga de dígitos sin unidad se recorre una sola vez (antes, tiempo cuadrático)
+        self.assertIsNone(primera_cantidad_con_unidad('1' * 50000))
 
     def test_elegir_duracion_por_modalidad(self):
         duraciones = parsear_duraciones(['8 semestres', '100% Online de 18 bimestres'])

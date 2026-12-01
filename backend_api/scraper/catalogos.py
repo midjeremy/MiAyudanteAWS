@@ -96,6 +96,32 @@ NOMBRES_UNIDAD = {
 MAXIMO_MESES_TECNICO = 30  # 5 semestres: solo se usa cuando la duración no está en semestres
 
 
+UNIDADES_DURACION = ('semestre', 'bimestre', 'trimestre', 'ano', 'mes')
+
+
+def primera_cantidad_con_unidad(texto):
+    """Primer '<número> <unidad>' del texto normalizado ('8 semestres' -> (8, 'semestre')).
+
+    Recorre el texto una sola vez: una expresión regular con búsqueda libre volvía a intentar desde cada
+    dígito de una racha larga (tiempo cuadrático, SonarCloud python:S8786). Acepta el número pegado a la
+    unidad ('8semestres') o separado por un espacio, igual que antes.
+    """
+    inicio, largo = 0, len(texto)
+    while inicio < largo:
+        if not texto[inicio].isdigit():
+            inicio += 1
+            continue
+        fin = inicio
+        while fin < largo and texto[fin].isdigit():
+            fin += 1
+        resto = texto[fin + 1:] if texto[fin:fin + 1] == ' ' else texto[fin:]
+        for unidad in UNIDADES_DURACION:
+            if resto.startswith(unidad):
+                return int(texto[inicio:fin]), unidad
+        inicio = fin
+    return None
+
+
 def parsear_duraciones(textos):
     """Interpreta las duraciones tal como las publica la institución.
 
@@ -106,10 +132,10 @@ def parsear_duraciones(textos):
     for texto in textos or []:
         limpio = re.sub(r'\s+', ' ', str(texto)).strip()
         normalizado = normalizar_texto(limpio)
-        encontrado = re.search(r'(\d+) ?(semestre|bimestre|trimestre|ano|mes)', normalizado)
+        encontrado = primera_cantidad_con_unidad(normalizado)
         if not encontrado:
             continue
-        valor, unidad = int(encontrado.group(1)), encontrado.group(2)
+        valor, unidad = encontrado
         if 'online' in normalizado:
             modalidad = 'Online'
         elif 'presencial' in normalizado:
