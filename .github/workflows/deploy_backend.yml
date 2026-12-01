@@ -23,6 +23,9 @@ jobs:
   deploy:
     needs: ci
     runs-on: ubuntu-latest
+    # Control de cambios: el despliegue a producción espera la aprobación de un revisor del environment
+    # «produccion» (Settings > Environments > produccion > Required reviewers), además de la del Pull Request.
+    environment: produccion
     steps:
       - name: Ejecutar despliegue vía SSH
         uses: appleboy/ssh-action@v1.2.0
@@ -33,11 +36,13 @@ jobs:
           SMTP_USUARIO: ${{ secrets.SMTP_USUARIO }}
           SMTP_CLAVE: ${{ secrets.SMTP_CLAVE }}
           SMTP_HOST: ${{ vars.SMTP_HOST }}
+          # Solo para emergencias: «true» despliega sin el snapshot previo de RDS (queda registrado en el log)
+          OMITIR_RESPALDO_PREVIO: ${{ vars.OMITIR_RESPALDO_PREVIO }}
         with:
           host: ${{ secrets.EC2_HOST }}
           username: ubuntu
           key: ${{ secrets.EC2_SSH_KEY }}
-          envs: DOMINIO,SMTP_USUARIO,SMTP_CLAVE,SMTP_HOST
+          envs: DOMINIO,SMTP_USUARIO,SMTP_CLAVE,SMTP_HOST,OMITIR_RESPALDO_PREVIO
           script: |
             set -e
 
@@ -80,6 +85,14 @@ jobs:
             # Instalar dependencias en el venv usando el requirements.txt de la raíz
             [ -d venv ] || python3 -m venv venv
             venv/bin/pip install -r requirements.txt
+
+            # Control de cambios (paso 5): si hay migraciones pendientes, snapshot de RDS antes de tocar la base.
+            # Si el snapshot falla, set -e detiene el despliegue aquí: la base queda como estaba.
+            if [ "${OMITIR_RESPALDO_PREVIO:-}" = "true" ]; then
+              echo "AVISO: despliegue SIN snapshot previo (variable OMITIR_RESPALDO_PREVIO=true)"
+            else
+              (cd backend_api && /home/ubuntu/MiAyudanteAWS/venv/bin/python manage.py respaldo_previo_despliegue)
+            fi
 
             # Actualizar configuración de Gunicorn, Nginx y cron
             sudo cp infraestructura_aws/servidor/gunicorn.service /etc/systemd/system/gunicorn.service

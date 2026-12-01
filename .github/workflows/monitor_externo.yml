@@ -1,0 +1,44 @@
+name: Monitor externo
+
+# Comprobación del servicio desde fuera del servidor (Servicios TI / SLA 01). El monitor de la EC2
+# (monitor_salud.py) no puede informar si la propia instancia está detenida; este workflow corre en GitHub
+# y consulta /health/deep por HTTPS. Si falla, el job queda en rojo y GitHub avisa por correo a quien
+# administra el workflow. Se activa con la variable de repositorio MONITOR_EXTERNO = true (por ejemplo,
+# durante las ventanas de operación del Learner Lab, para no generar avisos con el laboratorio apagado).
+
+on:
+  schedule:
+    - cron: '*/15 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  salud:
+    if: ${{ vars.MONITOR_EXTERNO == 'true' || github.event_name == 'workflow_dispatch' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Consultar /health/deep desde fuera de AWS
+        env:
+          DOMINIO: ${{ vars.DOMINIO }}
+        run: |
+          set -u
+          DOMINIO=$(printf '%s' "${DOMINIO:-mi-ayudante.cl}" | tr 'A-Z' 'a-z')
+          URL="https://$DOMINIO/health/deep"
+          INICIO=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+          CODIGO=$(curl -sS -o cuerpo.txt -w '%{http_code}' --max-time 15 --retry 2 --retry-delay 10 "$URL" || echo 000)
+          MS=$(curl -sS -o /dev/null -w '%{time_total}' --max-time 15 "$URL" 2>/dev/null || echo "-")
+          {
+            echo "### Monitor externo $INICIO"
+            echo "| URL | HTTP | Tiempo (s) |"
+            echo "|---|---|---|"
+            echo "| $URL | $CODIGO | $MS |"
+          } >> "$GITHUB_STEP_SUMMARY"
+          if [ "$CODIGO" != "200" ]; then
+            echo "::error title=Servicio no disponible::$URL respondió $CODIGO"
+            head -c 500 cuerpo.txt || true
+            exit 1
+          fi
+          echo "OK: $URL respondió 200"

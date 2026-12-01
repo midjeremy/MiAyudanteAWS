@@ -111,6 +111,8 @@ REST_FRAMEWORK = {
         # Códigos del doble factor (6 dígitos): pocos intentos para que no se puedan adivinar
         'auth_2fa': '5/min',
         'chatbot': '10/min',
+        # KPI-04: inicio de intentos del test (evita inflar el indicador con peticiones repetidas)
+        'test_intentos': '30/min',
         # Descarga de mallas en PDF: cada una genera un enlace prefirmado de S3
         'mallas': '30/min',
     },

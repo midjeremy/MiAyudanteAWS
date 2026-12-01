@@ -1,11 +1,15 @@
+import uuid
+
 from django.db import transaction
+from django.utils import timezone
 from drf_spectacular.utils import OpenApiResponse, extend_schema, inline_serializer
 from rest_framework import serializers, status
 from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
+from rest_framework.throttling import ScopedRateThrottle
 from rest_framework.views import APIView
 
-from .models import Pregunta, Resultado
+from .models import IntentoTest, Pregunta, Resultado
 from .preguntas import DIMENSIONES, ESCALA
 from .utils import RespuestasInvalidas, areas_ordenadas, calcular_resultado, normalizar_respuestas
 
@@ -67,6 +71,30 @@ class PreguntasIkigaiView(APIView):
         })
 
 
+def marcar_terminado(intento):
+    """Cierra el intento del KPI-04 si existe y sigue abierto. Un valor inválido se ignora: el cálculo no depende de él."""
+    try:
+        clave = uuid.UUID(str(intento))
+    except (TypeError, ValueError, AttributeError):
+        return False
+    return bool(IntentoTest.objects.filter(pk=clave, terminado_en__isnull=True).update(terminado_en=timezone.now()))
+
+
+class IntentoTestView(APIView):
+    """KPI-04: registra que alguien abrió el test, con o sin sesión. El BFF envía el id al calcular el resultado."""
+    permission_classes = [AllowAny]
+    throttle_classes = [ScopedRateThrottle]
+    throttle_scope = 'test_intentos'
+
+    @extend_schema(tags=[ETIQUETA], summary='Registrar el inicio de un intento del test (KPI-04)',
+                   operation_id='ikigai_iniciar_intento', request=None,
+                   responses={201: inline_serializer('IntentoIniciado', {'intento': serializers.UUIDField()}),
+                              429: OpenApiResponse(description='Demasiados intentos desde la misma IP')})
+    def post(self, request):
+        intento = IntentoTest.objects.create(con_sesion=bool(request.user and request.user.is_authenticated))
+        return Response({'intento': str(intento.id)}, status=status.HTTP_201_CREATED)
+
+
 class ResultadoIkigaiView(APIView):
     """POST: calcula el resultado (y lo guarda si viene un JWT válido). GET: último resultado guardado."""
     permission_classes = [AllowAny]
@@ -76,6 +104,8 @@ class ResultadoIkigaiView(APIView):
                    request=inline_serializer('RespuestasTest', {
                        'respuestas': serializers.DictField(child=serializers.IntegerField(min_value=1, max_value=5),
                                                            help_text='{"número de pregunta": valor de 1 a 5}, las 40'),
+                       'intento': serializers.UUIDField(required=False,
+                                                        help_text='Id de /api/v1/ikigai/intentos/ (KPI-04)'),
                    }),
                    responses={200: OpenApiResponse(ResultadoTest, description='Calculado sin guardar (sin sesión)'),
                               201: OpenApiResponse(ResultadoTest, description='Calculado y guardado en la cuenta'),
@@ -91,6 +121,7 @@ class ResultadoIkigaiView(APIView):
             return Response({'error': str(e)}, status=status.HTTP_400_BAD_REQUEST)
 
         calculo = calcular_resultado(respuestas, preguntas)
+        marcar_terminado(request.data.get('intento'))
         resultado = None
         if request.user and request.user.is_authenticated:
             dims = calculo['dimensiones']

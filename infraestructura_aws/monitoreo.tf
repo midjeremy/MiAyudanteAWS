@@ -18,7 +18,7 @@ locals {
 }
 
 # /health/deep falla (la publica cada minuto infraestructura_aws/servidor/monitor_salud.py).
-# Sin datos (lab apagado) no se considera caída.
+# Esta alarma solo mide respuestas fallidas: la falta de datos la vigila la alarma siguiente.
 resource "aws_cloudwatch_metric_alarm" "salud_profunda" {
   alarm_name          = "miayudante-health-deep"
   alarm_description   = "La comparación de ofertas de /health/deep falló 3 minutos seguidos"
@@ -30,6 +30,26 @@ resource "aws_cloudwatch_metric_alarm" "salud_profunda" {
   comparison_operator = "LessThanThreshold"
   threshold           = 1
   treat_missing_data  = "notBreaching"
+  alarm_actions       = local.acciones_alerta
+  ok_actions          = local.acciones_alerta
+}
+
+# Ausencia de mediciones: el monitor corre en la misma EC2, así que si la instancia se detiene (fin de la sesión
+# del Learner Lab, caída) o el cron deja de publicar, no llegan datos. Aquí la falta de datos SÍ cuenta como alarma
+# (treat_missing_data = breaching): avisa que no hay evidencia de disponibilidad. Fuera de las ventanas del Learner
+# Lab es esperable y esos minutos no entran en el denominador del KPI-05; el monitor externo de GitHub Actions
+# (.github/workflows/monitor_externo.yml) comprueba el servicio desde fuera del servidor.
+resource "aws_cloudwatch_metric_alarm" "monitor_sin_datos" {
+  alarm_name          = "miayudante-monitor-sin-datos"
+  alarm_description   = "El monitor de /health/deep no publicó datos en 10 minutos: EC2 detenida o monitor caído"
+  namespace           = "MiAyudante"
+  metric_name         = "HealthDeep"
+  statistic           = "SampleCount"
+  period              = 300
+  evaluation_periods  = 2
+  comparison_operator = "LessThanThreshold"
+  threshold           = 1
+  treat_missing_data  = "breaching"
   alarm_actions       = local.acciones_alerta
   ok_actions          = local.acciones_alerta
 }
