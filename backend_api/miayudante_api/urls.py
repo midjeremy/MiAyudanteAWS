@@ -19,7 +19,7 @@ from django.urls import path, include
 from drf_spectacular.views import SpectacularAPIView, SpectacularSwaggerView
 
 from scraper import api, api_carreras, api_mallas, salud, views
-from Test_Ikigai.views import PreguntasIkigaiView, ResultadoIkigaiView
+from Test_Ikigai.views import IntentoTestView, PreguntasIkigaiView, ResultadoIkigaiView
 
 urlpatterns = [
     path('admin/', admin.site.urls),
@@ -41,6 +41,7 @@ urlpatterns = [
     path('api/v1/filtros/', api.FiltrosView.as_view(), name='api_filtros'),
     # Test vocacional Ikigai: preguntas validadas por juicio de expertos y cálculo del resultado
     path('api/v1/ikigai/preguntas/', PreguntasIkigaiView.as_view(), name='ikigai_preguntas'),
+    path('api/v1/ikigai/intentos/', IntentoTestView.as_view(), name='ikigai_intentos'),
     path('api/v1/ikigai/resultado/', ResultadoIkigaiView.as_view(), name='ikigai_resultado'),
     path('', include('chatbot.urls')),
     path('', include('usuarios.urls')),

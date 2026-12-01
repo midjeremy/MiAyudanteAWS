@@ -15,6 +15,18 @@ if (empty($_SESSION['csrf_test'])) {
 }
 
 $datos_test = api_get('/api/v1/ikigai/preguntas/');
+
+// KPI-04: un intento por visita al test (con o sin sesión). Se guarda en la sesión PHP para que recargar la
+// página no cuente un intento nuevo, y se envía al calcular el resultado para marcarlo como terminado.
+if ($_SERVER['REQUEST_METHOD'] !== 'POST' && empty($_SESSION['intento_test']) && !empty($datos_test['preguntas'])) {
+    $r_intento = api_post('/api/v1/ikigai/intentos/', [], $token);
+    if ($r_intento['codigo'] === 401 && $token !== null) {
+        $r_intento = api_post('/api/v1/ikigai/intentos/', []);  // token vencido: se cuenta sin sesión
+    }
+    if ($r_intento['codigo'] === 201 && !empty($r_intento['datos']['intento'])) {
+        $_SESSION['intento_test'] = $r_intento['datos']['intento'];
+    }
+}
 $preguntas = $datos_test['preguntas'] ?? [];
 $escala = $datos_test['escala'] ?? [];
 $dimensiones = [];
@@ -52,6 +64,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && !empty($preguntas)) {
     if ($error === '') {
         // (object) para que json_encode envíe {"1": 4, ...} y no una lista
         $envio = ['respuestas' => (object) $respuestas];
+        if (!empty($_SESSION['intento_test'])) {
+            $envio['intento'] = $_SESSION['intento_test'];
+        }
         $r = api_post('/api/v1/ikigai/resultado/', $envio, $token);
         if ($r['codigo'] === 401 && $token !== null) {
             // El token venció: se calcula igual, pero sin guardar
@@ -61,6 +76,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && !empty($preguntas)) {
 
         if (in_array($r['codigo'], [200, 201], true) && is_array($r['datos'])) {
             $resultado = $r['datos'];
+            unset($_SESSION['intento_test']);  // el próximo test es un intento nuevo
         } elseif ($r['codigo'] === 400) {
             $error = $r['datos']['error'] ?? 'Revisa tus respuestas.';
         } else {
