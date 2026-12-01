@@ -23,5 +23,5 @@ def configurar_credenciales_aws(entorno=None):
         # Un "aws configure" hecho a mano en la EC2 también ganaría al rol en la cadena de boto3
         entorno['AWS_SHARED_CREDENTIALS_FILE'] = os.devnull
         entorno['AWS_CONFIG_FILE'] = os.devnull
-        return {clave: None for clave in CLAVES_ESTATICAS}
+        return dict.fromkeys(CLAVES_ESTATICAS)
     return {clave: (entorno.get(clave) or None) for clave in CLAVES_ESTATICAS}

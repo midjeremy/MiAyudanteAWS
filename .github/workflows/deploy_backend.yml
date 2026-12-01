@@ -28,7 +28,7 @@ jobs:
     environment: produccion
     steps:
       - name: Ejecutar despliegue vía SSH
-        uses: appleboy/ssh-action@v1.2.0
+        uses: appleboy/ssh-action@7eaf76671a0d7eec5d98ee897acda4f968735a17 # v1.2.0
         env:
           DOMINIO: ${{ vars.DOMINIO }}
           # Correo saliente (SMTP). Settings > Secrets and variables > Actions > Secrets: SMTP_USUARIO y SMTP_CLAVE

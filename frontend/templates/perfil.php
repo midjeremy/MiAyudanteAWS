@@ -179,8 +179,7 @@ function fecha_corta(?string $iso): string {
         <aside class="perfil-lateral">
             <div class="perfil-tarjeta perfil-usuario">
                 <div class="perfil-avatar">
-                    <img src="<?= htmlspecialchars($avatar) ?>" alt="Avatar de <?= htmlspecialchars($nombreCompleto) ?>"
-                         onerror="this.remove()">
+                    <img src="<?= htmlspecialchars($avatar) ?>" alt="Avatar de <?= htmlspecialchars($nombreCompleto) ?>">
                 </div>
                 <h1><?= htmlspecialchars($nombreCompleto) ?></h1>
                 <p class="perfil-tipo"><?= htmlspecialchars($tipoEstudiante) ?></p>
@@ -349,5 +348,12 @@ function fecha_corta(?string $iso): string {
 
     </main>
 
+<script>
+    // Si la imagen del avatar no carga, se quita para que queden visibles las iniciales
+    document.querySelectorAll('.perfil-avatar img').forEach(function (img) {
+        if (img.complete && img.naturalWidth === 0) { img.remove(); return; }
+        img.addEventListener('error', function () { img.remove(); });
+    });
+</script>
 </body>
 </html>
