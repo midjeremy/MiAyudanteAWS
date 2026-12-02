@@ -49,7 +49,7 @@ def generar():
 def verificar():
     esperado, actual = fijados(REQUISITOS.read_text()), fijados(LOCK.read_text())
     # Cada versión de requirements.txt debe estar igual en el lock (el lock suma las transitivas)
-    if not esperado <= actual:
+    if esperado - actual:
         for nombre, version in sorted(esperado - actual):
             print(f'falta o difiere en el lock: {nombre}=={version}')
         sys.exit('requirements-ci.lock no coincide con requirements.txt: ejecuta python3 scripts/generar_lock_ci.py')
