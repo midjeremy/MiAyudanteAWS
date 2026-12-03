@@ -3,7 +3,8 @@ from rest_framework_simplejwt.views import TokenRefreshView
 
 from .views import (
     ActivarDobleFactorView, ConfirmarDobleFactorView, ConsentimientoView, CuentaView, DesactivarDobleFactorView,
-    LoginView, LogoutView, MisDatosView, PerfilView, RegistroView, ResultadoTestView, VerificarDobleFactorView,
+    FavoritosView, FavoritoView, LoginView, LogoutView, MisDatosView, PerfilView, RegistroView, ResultadoTestView,
+    VerificarDobleFactorView,
 )
 
 urlpatterns = [
@@ -22,5 +23,8 @@ urlpatterns = [
     path('api/v1/auth/consentimiento/', ConsentimientoView.as_view(), name='auth_consentimiento'),
     path('api/v1/auth/mis-datos/', MisDatosView.as_view(), name='auth_mis_datos'),
     path('api/v1/auth/mis-datos/resultados/<int:pk>/', ResultadoTestView.as_view(), name='auth_borrar_resultado'),
+    # Carreras guardadas en la cuenta
+    path('api/v1/auth/favoritos/', FavoritosView.as_view(), name='auth_favoritos'),
+    path('api/v1/auth/favoritos/<int:oferta_id>/', FavoritoView.as_view(), name='auth_favorito'),
     path('api/v1/auth/cuenta/', CuentaView.as_view(), name='auth_cuenta'),
 ]

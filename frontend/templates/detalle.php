@@ -2,10 +2,7 @@
 session_start();
 require_once 'api.php';
 require_once 'catalogo.php';
-
-if (!isset($_SESSION['favoritos'])) {
-    $_SESSION['favoritos'] = [];
-}
+require_once 'favoritos.php';
 
 if (!isset($_SESSION['comparar']) || !is_array($_SESSION['comparar'])) {
     $_SESSION['comparar'] = [];
@@ -16,15 +13,9 @@ if ($oferta_id === 0) {
     exit;
 }
 
-// Guardar o quitar de favoritos en sesión
-if (isset($_GET['toggle_fav'])) {
-    $index = array_search($oferta_id, $_SESSION['favoritos']);
-    if ($index !== false) {
-        unset($_SESSION['favoritos'][$index]);
-        $_SESSION['favoritos'] = array_values($_SESSION['favoritos']);
-    } else {
-        $_SESSION['favoritos'][] = $oferta_id;
-    }
+// Guardar o quitar de favoritos: POST con token CSRF (ver favoritos.php).
+// Un enlace antiguo con &toggle_fav=1 ya no cambia nada: solo se limpia de la URL.
+if (favoritos_procesar_post() || isset($_GET['toggle_fav'])) {
     header('Location: detalle.php?id=' . $oferta_id);
     exit;
 }
@@ -39,7 +30,6 @@ if ($respuesta === null || empty($respuesta['id'])) {
     $detalle = oferta_a_detalle($respuesta);
 }
 
-$es_favorito = in_array($oferta_id, $_SESSION['favoritos']);
 $en_comparador = in_array($oferta_id, $_SESSION['comparar']);
 $total_comparando = count($_SESSION['comparar']);
 ?>
@@ -127,11 +117,7 @@ $total_comparando = count($_SESSION['comparar']);
                             <span class="inst-brand-name"><?= htmlspecialchars($detalle['institucion']) ?></span>
                         </div>
 
-                        <a href="detalle.php?id=<?= $detalle['id'] ?>&toggle_fav=1"
-                           class="btn-circle-fav <?= $es_favorito ? 'saved' : '' ?>"
-                           title="<?= $es_favorito ? 'Quitar de guardados' : 'Guardar carrera' ?>">
-                            <?= $es_favorito ? '❤️' : '♡' ?>
-                        </a>
+                        <?= favorito_boton((int) $detalle['id'], 'detalle.php?id=' . (int) $detalle['id'], 'btn-circle-fav') ?>
                     </div>
 
                     <h1 class="carrera-titulo-principal"><?= htmlspecialchars($detalle['nombre']) ?></h1>

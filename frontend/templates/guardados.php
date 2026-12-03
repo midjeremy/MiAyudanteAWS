@@ -4,28 +4,22 @@ session_start();
 
 require_once 'api.php';
 require_once 'catalogo.php';
+require_once 'favoritos.php';
 
-// Lógica para quitar una carrera de guardados mediante PHP al presionar el corazón rojo
-if (isset($_GET['remover'])) {
-    $id_remover = intval($_GET['remover']);
-    if (isset($_SESSION['favoritos'])) {
-        $key = array_search($id_remover, $_SESSION['favoritos']);
-        if ($key !== false) {
-            unset($_SESSION['favoritos'][$key]);
-            $_SESSION['favoritos'] = array_values($_SESSION['favoritos']);
-        }
-    }
+// Quitar una carrera al presionar el corazón rojo: POST con token CSRF (antes era un enlace GET).
+// Un enlace antiguo con ?remover= ya no cambia nada: solo se limpia de la URL.
+if (favoritos_procesar_post() || isset($_GET['remover'])) {
     header("Location: guardados.php");
     exit;
 }
 
-// Obtener IDs guardados en la sesión
-$ids_guardados = $_SESSION['favoritos'] ?? [];
+// Con sesión iniciada vienen de la cuenta (no se pierden al cerrar sesión); sin sesión, de la sesión PHP
+$ids_guardados = favoritos_ids();
 $carreras_guardadas = [];
 
 // Se piden a Django solo las ofertas guardadas, por su ID real
 if (!empty($ids_guardados)) {
-    $ids = implode(',', array_map('intval', $ids_guardados));
+    $ids = implode(',', array_slice($ids_guardados, 0, 100));
     $respuesta = api_get('/api/v1/ofertas/?' . http_build_query(['ids' => $ids, 'page_size' => 100]));
     foreach ($respuesta['results'] ?? [] as $row) {
         $carreras_guardadas[] = oferta_a_tarjeta($row);
@@ -103,7 +97,7 @@ if (!empty($ids_guardados)) {
                     <div class="career-card" style="position: relative;">
                         
                         <!-- BOTÓN PARA DESMARCAR/QUITAR DE GUARDADOS -->
-                        <a href="guardados.php?remover=<?= $carrera['id'] ?>" class="btn-heart" title="Quitar de favoritos" style="right: 15px; text-decoration: none;">❤️</a>
+                        <?= favorito_boton((int) $carrera['id'], 'guardados.php', 'btn-heart', 'right: 15px;') ?>
 
                         <div class="card-left-content" style="padding-right: 30px;">
                             <!-- Logo Institución -->

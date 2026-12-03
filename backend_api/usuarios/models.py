@@ -53,3 +53,26 @@ class SegundoFactor(models.Model):
     def __str__(self):
         estado = 'activo' if self.activo else 'pendiente'
         return f'Doble factor de {self.usuario} ({estado})'
+
+
+class Favorito(models.Model):
+    """Carrera (oferta académica) que el titular guardó en su cuenta.
+
+    Antes vivían solo en la sesión PHP y se perdían al cerrar sesión. Se eliminan junto con la cuenta y se
+    incluyen en la descarga de datos del titular (Ley N.° 21.719).
+    """
+    usuario = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='favoritos')
+    # Si una oferta deja de impartirse, el ETL la borra y el favorito se va con ella
+    oferta = models.ForeignKey('scraper.OfertaAcademica', on_delete=models.CASCADE, related_name='+')
+    creado_en = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-creado_en', '-id']
+        verbose_name = 'favorito'
+        verbose_name_plural = 'favoritos'
+        constraints = [
+            models.UniqueConstraint(fields=('usuario', 'oferta'), name='favorito_unico_por_usuario'),
+        ]
+
+    def __str__(self):
+        return f'{self.usuario} guardó la oferta {self.oferta_id}'

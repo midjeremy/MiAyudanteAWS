@@ -2,6 +2,7 @@
 session_start();
 require_once 'api.php';
 require_once 'catalogo.php';
+require_once 'favoritos.php';
 
 // Si no ha iniciado sesión, redirigir al login
 if (!isset($_SESSION['usuario'])) {
@@ -25,11 +26,11 @@ $ciudad = $usuario['ciudad'] ?? 'No especificada';
 $institucion = $usuario['institucion'] ?? 'No especificada';
 $avatar = !empty($usuario['avatar']) ? $usuario['avatar'] : '/static/img/gato-avatar.png';
 
-// Carreras guardadas reales (las mismas que se ven en guardados.php)
-$ids_guardados = $_SESSION['favoritos'] ?? [];
+// Carreras guardadas en la cuenta (las mismas que se ven en guardados.php)
+$ids_guardados = favoritos_ids();
 $carreras_guardadas = [];
 if (!empty($ids_guardados)) {
-    $ids = implode(',', array_map('intval', $ids_guardados));
+    $ids = implode(',', array_slice($ids_guardados, 0, 100));
     $respuesta = api_get('/api/v1/ofertas/?' . http_build_query(['ids' => $ids, 'page_size' => 100]));
     foreach ($respuesta['results'] ?? [] as $row) {
         $carreras_guardadas[] = oferta_a_tarjeta($row);

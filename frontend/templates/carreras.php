@@ -3,27 +3,15 @@
 session_start();
 require_once 'api.php';
 require_once 'catalogo.php';
-
-if (!isset($_SESSION['favoritos'])) {
-    $_SESSION['favoritos'] = [];
-}
+require_once 'favoritos.php';
 
 if (!isset($_SESSION['comparar'])) {
     $_SESSION['comparar'] = [];
 }
 
-// Lógica de favoritos
-if (isset($_GET['toggle_fav'])) {
-    $id_fav = intval($_GET['toggle_fav']);
-    $index = array_search($id_fav, $_SESSION['favoritos']);
-    
-    if ($index !== false) {
-        unset($_SESSION['favoritos'][$index]);
-        $_SESSION['favoritos'] = array_values($_SESSION['favoritos']);
-    } else {
-        $_SESSION['favoritos'][] = $id_fav;
-    }
-    
+// Guardar o quitar de favoritos: POST con token CSRF (ver favoritos.php).
+// Un enlace antiguo con ?toggle_fav= ya no cambia nada: solo se limpia de la URL.
+if (favoritos_procesar_post() || isset($_GET['toggle_fav'])) {
     $params = $_GET;
     unset($params['toggle_fav']);
     $url_limpia = 'carreras.php' . (!empty($params) ? '?' . http_build_query($params) : '');
@@ -290,12 +278,10 @@ $url_comparar_sesion = 'comparar.php?' . http_build_query(['ids' => $_SESSION['c
             <?php if ($total_resultados > 0): ?>
                 <?php foreach ($carreras as $carrera): ?>
                     <?php 
-                        $es_favorito = in_array($carrera['id'], $_SESSION['favoritos']);
                         $en_comparador = in_array($carrera['id'], $_SESSION['comparar']);
 
-                        $query_fav = $_GET;
-                        $query_fav['toggle_fav'] = $carrera['id'];
-                        $link_corazon = 'carreras.php?' . http_build_query($query_fav);
+                        // El corazón envía un POST a esta misma página, con los filtros actuales
+                        $accion_fav = 'carreras.php' . (!empty($_GET) ? '?' . http_build_query($_GET) : '');
 
                         $query_comp = $_GET;
                         $query_comp['toggle_comp'] = $carrera['id'];
@@ -354,9 +340,8 @@ $url_comparar_sesion = 'comparar.php?' . http_build_query(['ids' => $_SESSION['c
 
                         <!-- CORAZÓN EXACTAMENTE EN LA ESQUINA SUPERIOR DERECHA -->
                         <?php if (empty($carrera['es_carrera'])): ?>
-                            <a href="<?= htmlspecialchars($link_corazon) ?>" title="<?= $es_favorito ? 'Quitar de favoritos' : 'Guardar en favoritos' ?>" style="position: absolute; top: 12px; right: 15px; text-decoration: none; font-size: 20px; color: <?= $es_favorito ? '#ef4444' : '#94a3b8' ?>; display: flex; align-items: center; justify-content: center; width: 32px; height: 32px; transition: transform 0.2s ease;">
-                                <?= $es_favorito ? '❤️' : '♡' ?>
-                            </a>
+                            <?= favorito_boton((int) $carrera['id'], $accion_fav, 'btn-heart',
+                                'top: 12px; right: 15px; width: 32px; height: 32px; display: flex; align-items: center; justify-content: center; padding: 0;') ?>
                         <?php endif; ?>
 
                     </div>
