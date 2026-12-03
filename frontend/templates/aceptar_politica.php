@@ -1,7 +1,7 @@
 <?php
 // [LEY 21.719] ARCHIVO NUEVO. Para cuentas creadas antes de la política de privacidad (o con una
 // versión anterior): login.php redirige aquí cuando Django responde consentimiento_vigente = false.
-session_start();
+require_once __DIR__ . '/sesion.php';
 require_once 'api.php';
 
 if (!isset($_SESSION['usuario'], $_SESSION['token_acceso'])) {
@@ -27,7 +27,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             exit;
         } elseif ($r['codigo'] === 401) {
             // El token venció: se pide iniciar sesión de nuevo
-            header('Location: logout.php');
+            cerrar_sesion();
+            header('Location: login.php');
             exit;
         } else {
             $error = $r['datos']['error'] ?? 'No pudimos guardar tu respuesta. Inténtalo más tarde.';
@@ -77,7 +78,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 </form>
 
                 <p class="login-subtitle" style="margin-top: 20px; text-align: center;">
-                    ¿No quieres aceptarla? Puedes <a href="logout.php">cerrar sesión</a> y seguir usando la plataforma sin cuenta,
+                    ¿No quieres aceptarla? Puedes <?= boton_cerrar_sesion('enlace-boton', 'cerrar sesión') ?> y seguir usando la plataforma sin cuenta,
                     o eliminar tu cuenta desde <a href="perfil.php#privacidad">tu perfil</a>.
                 </p>
             </div>

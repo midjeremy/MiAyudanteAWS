@@ -1,6 +1,6 @@
 <?php
 // INICIAR LA SESIÓN Y CARGAR LA API BFF
-session_start();
+require_once __DIR__ . '/sesion.php';
 require_once 'api.php';
 require_once 'catalogo.php';
 
@@ -176,7 +176,7 @@ $url_comparar_sesion = 'comparar.php?' . http_build_query(['ids' => $_SESSION['c
                 <div class="user-dropdown">
                     <a href="perfil.php" class="dropdown-item">Perfil</a>
                     <div class="dropdown-divider"></div>
-                    <a href="logout.php" class="dropdown-item logout-item">Cerrar sesión</a>
+                    <?= boton_cerrar_sesion('dropdown-item logout-item') ?>
                 </div>
             </details>
         </div>

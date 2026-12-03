@@ -1,7 +1,7 @@
 <?php
 // Verificación en dos pasos (app autenticadora, TOTP): activar con QR, confirmar el primer código,
 // mostrar los códigos de recuperación (una sola vez) y desactivar. Django hace todo el trabajo real.
-session_start();
+require_once __DIR__ . '/sesion.php';
 require_once 'api.php';
 
 if (empty($_SESSION['usuario']) || empty($_SESSION['token_acceso'])) {
@@ -16,7 +16,8 @@ $token = $_SESSION['token_acceso'];
 // El JWT venció (dura 1 hora): se pide iniciar sesión de nuevo
 function sesion_vencida(array $r): void{
     if ($r['codigo'] === 401) {
-        header('Location: logout.php');
+        cerrar_sesion();
+        header('Location: login.php');
         exit;
     }
 }

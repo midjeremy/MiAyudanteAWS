@@ -1,5 +1,5 @@
 <?php
-session_start();
+require_once __DIR__ . '/sesion.php';
 require_once 'api.php';
 $error = "";
 
@@ -16,7 +16,10 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
     $correo = trim($_POST["correo"] ?? "");
     $password = $_POST["password"] ?? "";
 
-    if (empty($correo) || empty($password)) {
+    if (!csrf_valido()) {
+        // Sin token, otro sitio podría iniciar sesión en tu navegador con su propia cuenta (login CSRF)
+        $error = "La página expiró. Vuelve a intentarlo.";
+    } elseif (empty($correo) || empty($password)) {
         $error = "Por favor, completa todos los campos.";
     } else {
         // Django valida la contraseña y entrega un token JWT
@@ -26,12 +29,14 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
             // Doble factor activo: la contraseña es correcta, pero falta el código de la app.
             // Django entrega un token temporal (5 minutos) que verificar_2fa.php canjea por el JWT.
             session_regenerate_id(true);
+            unset($_SESSION['csrf']); // token CSRF nuevo para la sesión iniciada
             $_SESSION['token_2fa'] = $resultado['datos']['token_temporal'];
             header("Location: verificar_2fa.php");
             exit();
         } elseif ($resultado['codigo'] === 200) {
             // Nuevo identificador de sesión al iniciar sesión, para evitar secuestro de sesión
             session_regenerate_id(true);
+            unset($_SESSION['csrf']); // token CSRF nuevo para la sesión iniciada
             unset($_SESSION['token_2fa']);
             $_SESSION['usuario'] = $resultado['datos']['usuario'];
             $_SESSION['token_acceso'] = $resultado['datos']['access'];
@@ -105,6 +110,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
 
                 <!-- Formulario con autocomplete deshabilitado -->
                 <form action="login.php" method="POST" autocomplete="off">
+                    <?= csrf_campo() ?>
                     <div class="form-group">
                         <label for="correo">Correo electrónico</label>
                         <div class="input-with-icon">

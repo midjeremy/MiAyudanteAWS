@@ -2,7 +2,7 @@
 // Test vocacional Ikigai: 40 ítems validados por juicio de expertos, escala Likert de 1 a 5.
 // Las preguntas y el cálculo vienen de Django (/api/v1/ikigai/...). Si hay sesión, se envía
 // el JWT para que Django guarde el resultado del usuario.
-session_start();
+require_once __DIR__ . '/../sesion.php';
 require_once __DIR__ . '/../api.php';
 
 $usuario = $_SESSION['usuario'] ?? null;
@@ -146,7 +146,7 @@ function porcentaje_texto($valor): string {
                     <div class="user-dropdown">
                         <a href="../perfil.php" class="dropdown-item">Perfil</a>
                         <div class="dropdown-divider"></div>
-                        <a href="../logout.php" class="dropdown-item logout-item">Cerrar sesión</a>
+                        <?= boton_cerrar_sesion('dropdown-item logout-item', 'Cerrar sesión', '../logout.php') ?>
                     </div>
                 </details>
             <?php else: ?>

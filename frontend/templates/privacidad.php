@@ -2,7 +2,7 @@
 // [LEY 21.719] ARCHIVO NUEVO. Deber de información y transparencia: Política de privacidad.
 // Al cambiar el texto, subir VERSION y avisar a Fernanda para que suba VERSION_POLITICA en
 // backend_api/usuarios/privacidad.py (así se pide aceptar de nuevo la nueva versión).
-session_start();
+require_once __DIR__ . '/sesion.php';
 const VERSION = '2026-11';
 const FECHA = '17 de noviembre de 2026';
 $con_sesion = isset($_SESSION['usuario']);

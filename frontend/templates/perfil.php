@@ -1,5 +1,5 @@
 <?php
-session_start();
+require_once __DIR__ . '/sesion.php';
 require_once 'api.php';
 require_once 'catalogo.php';
 
@@ -167,7 +167,7 @@ function fecha_corta(?string $iso): string {
                 <div class="user-dropdown">
                     <a href="perfil.php" class="dropdown-item">Perfil</a>
                     <div class="dropdown-divider"></div>
-                    <a href="logout.php" class="dropdown-item logout-item">Cerrar sesión</a>
+                    <?= boton_cerrar_sesion('dropdown-item logout-item') ?>
                 </div>
             </details>
         </div>
@@ -201,7 +201,7 @@ function fecha_corta(?string $iso): string {
 
                 <!-- [LEY 21.719] Rectificación: antes era un botón deshabilitado -->
                 <a href="#privacidad" class="btn-perfil btn-secundario">Editar mis datos</a>
-                <a href="logout.php" class="btn-perfil btn-salir">Cerrar sesión</a>
+                <?= boton_cerrar_sesion('btn-perfil btn-salir') ?>
             </div>
         </aside>
 

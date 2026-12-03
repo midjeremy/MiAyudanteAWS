@@ -1,7 +1,7 @@
 <?php
 // Segundo paso del login cuando la cuenta tiene el doble factor activo. login.php deja aquí el
 // token temporal de Django (vale 5 minutos); con el código de la app se canjea por el JWT.
-session_start();
+require_once __DIR__ . '/sesion.php';
 require_once 'api.php';
 
 if (isset($_SESSION['usuario'])) {
@@ -35,6 +35,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
         if ($resultado['codigo'] === 200) {
             // Igual que en login.php: nuevo identificador de sesión y tokens en la sesión
             session_regenerate_id(true);
+            unset($_SESSION['csrf']); // token CSRF nuevo para la sesión iniciada
             unset($_SESSION['token_2fa'], $_SESSION['csrf_2fa']);
             $_SESSION['usuario'] = $resultado['datos']['usuario'];
             $_SESSION['token_acceso'] = $resultado['datos']['access'];
@@ -127,7 +128,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
                         ¿No tienes tu teléfono? Escribe uno de tus <strong>códigos de recuperación</strong> (cada uno sirve una sola vez).
                     </p>
                     <p class="register-redirect">
-                        <a href="logout.php">Cancelar e iniciar sesión con otra cuenta</a>
+                        <?= boton_cerrar_sesion('enlace-boton', 'Cancelar e iniciar sesión con otra cuenta') ?>
                     </p>
                 <?php endif; ?>
             </div>

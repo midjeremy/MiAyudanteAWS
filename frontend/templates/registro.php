@@ -1,5 +1,5 @@
 <?php
-session_start();
+require_once __DIR__ . '/sesion.php';
 require_once 'api.php';
 
 $error = "";
@@ -14,7 +14,9 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
     $acepta_privacidad = isset($_POST["acepta_privacidad"]);
     $mayor_14 = isset($_POST["mayor_14"]);
 
-    if (empty($correo) || empty($nombre) || empty($apellidos) || empty($password)) {
+    if (!csrf_valido()) {
+        $error = "La página expiró. Vuelve a intentarlo.";
+    } elseif (empty($correo) || empty($nombre) || empty($apellidos) || empty($password)) {
         $error = "Por favor, completa todos los campos.";
     } elseif (!$acepta_privacidad) {
         // [LEY 21.719] Sin consentimiento expreso no se crea la cuenta (Django también lo valida)
@@ -94,6 +96,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
                 <?php endif; ?>
 
                 <form action="registro.php" method="POST">
+                    <?= csrf_campo() ?>
 
                     <div class="form-group-line">
                         <label for="correo">Correo</label>

@@ -2,7 +2,7 @@
 // ==========================================
 // INICIAR SESIÓN Y DATOS DE LA PÁGINA
 // ==========================================
-session_start();
+require_once __DIR__ . '/sesion.php';
 
 $funciones = [
     [
@@ -79,7 +79,7 @@ if (isset($_GET["q"])) {
                 <div class="user-dropdown">
                     <a href="perfil.php" class="dropdown-item">Perfil</a>
                     <div class="dropdown-divider"></div>
-                    <a href="logout.php" class="dropdown-item logout-item">Cerrar sesión</a>
+                    <?= boton_cerrar_sesion('dropdown-item logout-item') ?>
                 </div>
             </details>
         </div>

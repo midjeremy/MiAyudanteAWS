@@ -1,7 +1,7 @@
 <?php
 // [LEY 21.719] ARCHIVO NUEVO. Derechos de acceso y portabilidad: descarga los datos del titular
 // (cuenta, consentimientos y resultados del test) en JSON, tal como los entrega Django.
-session_start();
+require_once __DIR__ . '/sesion.php';
 require_once 'api.php';
 
 $token = $_SESSION['token_acceso'] ?? null;
