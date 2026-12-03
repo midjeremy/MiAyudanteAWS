@@ -140,20 +140,13 @@
     font-size: 16px;
 }
 
+/* Sin "Recordarme": la sesión dura lo que dura (PHP + JWT de 1 día), así que la casilla no hacía nada */
 .form-options {
     display: flex;
-    justify-content: space-between;
+    justify-content: flex-end;
     align-items: center;
     font-size: 0.85rem;
     margin-bottom: 25px;
-}
-
-.checkbox-container {
-    display: flex;
-    align-items: center;
-    gap: 5px;
-    color: #555;
-    cursor: pointer;
 }
 
 .forgot-link {
