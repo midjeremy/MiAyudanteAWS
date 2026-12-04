@@ -1,7 +1,0 @@
-﻿{
-  "version": "0.0.1",
-  "configurations": [
-    { "name": "django-local", "runtimeExecutable": "powershell", "runtimeArgs": ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", "C:\\Users\\fpino\\AppData\\Local\\Temp\\claude\\e97f037eed592993\\bd25afa7-e68c-461b-b2f0-1c33c06910d0\\scratchpad\\django_local.ps1"], "port": 8000 },
-    { "name": "php-local", "runtimeExecutable": "powershell", "runtimeArgs": ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", "C:\\Users\\fpino\\AppData\\Local\\Temp\\claude\\e97f037eed592993\\bd25afa7-e68c-461b-b2f0-1c33c06910d0\\scratchpad\\php_local.ps1"], "port": 8080 }
-  ]
-}
