@@ -123,9 +123,6 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
                     </div>
 
                     <div class="form-options">
-                        <label class="checkbox-container">
-                            <input type="checkbox" name="recordarme"> Recordarme
-                        </label>
                         <a href="recuperar.php" class="forgot-link">¿Olvidaste tu contraseña?</a>
                     </div>
 
