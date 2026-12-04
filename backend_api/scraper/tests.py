@@ -139,8 +139,19 @@ class DuocSpiderTests(SimpleTestCase):
             'sede': 'Maipú',
             'jornadas': ['Diurna', 'vespertina'],
             'matricula_clp': 138000,
+            'matricula_periodo': 'semestral',
             'arancel_mensual_clp': 322000,
         }])
+
+    def test_duoc_online_publica_matricula_anual(self):
+        # Las tarjetas de Duoc Online dicen 'Matrícula anual': antes se rechazaba la carrera completa (lote al 76 %)
+        html = HTML_CARRERA.replace('<h4 class="dma-sa__sede">Maipú</h4>', '<h4 class="dma-sa__sede">Duoc Online</h4>')
+        html = html.replace('Diurna y vespertina', '100% Online').replace('Matrícula semestral: $138.000',
+                                                                         'Matrícula anual:\n   $182.000')
+        item = next(DuocSpider().parse_carrera(respuesta('https://www.duoc.cl/carreras/x/', html))).cb_kwargs['item']
+        oferta = item['ofertas'][0]
+        self.assertEqual((oferta['matricula_clp'], oferta['matricula_periodo']), (182000, 'anual'))
+        self.assertEqual(validar_items([item]), ([item], []))
 
     def test_sin_malla_entrega_la_carrera(self):
         html = HTML_CARRERA.replace('data-dmc-src="https://malla.duoc.cl/mallas/x/047.html"', '')
@@ -191,7 +202,7 @@ class CargaDuocTests(TestCase):
         self.items[1]['ofertas'][0]['arancel_mensual_clp'] = None
         validas, errores = validar_items(self.items)
         self.assertEqual(validas, [])
-        self.assertEqual(errores, ['Oferta incompleta: Analista Programador'])
+        self.assertEqual(errores, ['Oferta incompleta: Analista Programador (Maipú: falta arancel)'])
         self.assertEqual(cargar_items(self.items, obtener_institucion()), [])
 
     def test_retira_solo_ofertas_obsoletas_de_la_institucion(self):
@@ -225,6 +236,13 @@ class CargaDuocTests(TestCase):
         self.assertEqual(oferta.arancel_anual_clp, Decimal('3220000'))
         self.assertTrue(oferta.aranceles_calculados)
         self.assertEqual(oferta.matricula_periodo, 'semestral')
+
+    def test_guarda_matricula_anual_de_duoc_online(self):
+        self.items[1]['ofertas'][0].update(sede='Duoc Online', jornadas=['100% Online'],
+                                           matricula_clp=182000, matricula_periodo='anual')
+        cargar_items(self.items, obtener_institucion())
+        oferta = OfertaAcademica.objects.get()
+        self.assertEqual((oferta.matricula_clp, oferta.matricula_periodo), (Decimal('182000'), 'anual'))
 
     def test_lote_antiguo_con_duracion_semestres_sigue_cargando(self):
         item = self.items[1]
