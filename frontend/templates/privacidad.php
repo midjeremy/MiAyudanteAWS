@@ -61,6 +61,7 @@ $con_sesion = isset($_SESSION['usuario']);
         <ul>
             <li><strong>Si creas una cuenta:</strong> correo, nombre, apellidos y tu contraseña cifrada (nunca la vemos).</li>
             <li><strong>Si haces el test con sesión iniciada:</strong> tus respuestas y el resultado por dimensión y área.</li>
+            <li><strong>Si guardas carreras con sesión iniciada:</strong> cuáles guardaste y cuándo, para mostrártelas cuando vuelvas.</li>
             <li><strong>Al usar el sitio:</strong> tu dirección IP, solo para proteger el servicio de abusos.</li>
         </ul>
         <p>Sin cuenta puedes usar el buscador, el comparador, el test y el asistente: en ese caso no guardamos datos tuyos.</p>
@@ -93,7 +94,7 @@ $con_sesion = isset($_SESSION['usuario']);
         <ul>
             <li>Descargar todos tus datos (acceso y portabilidad).</li>
             <li>Corregir tu nombre (rectificación).</li>
-            <li>Borrar tus resultados del test o eliminar tu cuenta (supresión).</li>
+            <li>Borrar tus resultados del test, quitar tus carreras guardadas o eliminar tu cuenta (supresión).</li>
         </ul>
         <p>Para oposición, bloqueo u otra solicitud escribe a <a href="mailto:privacidad@mi-ayudante.cl">privacidad@mi-ayudante.cl</a>. Respondemos en un máximo de 30 días corridos.</p>
 

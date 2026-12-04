@@ -13,11 +13,12 @@ from rest_framework.views import APIView
 from rest_framework_simplejwt.exceptions import TokenError
 from rest_framework_simplejwt.tokens import AccessToken, RefreshToken
 
+from scraper.models import OfertaAcademica
 from Test_Ikigai.models import Resultado
 
 from . import doble_factor, documentacion as doc
 from .autenticacion import revocar_acceso
-from .models import Consentimiento, SegundoFactor
+from .models import Consentimiento, Favorito, SegundoFactor
 from .privacidad import EDAD_MINIMA_CUENTA, VERSION_POLITICA
 
 Usuario = get_user_model()
@@ -360,6 +361,10 @@ class MisDatosView(APIView):
                 }
                 for r in Resultado.objects.filter(usuario=usuario)
             ],
+            'favoritos': [
+                {'oferta_id': f.oferta_id, 'guardado_en': f.creado_en.isoformat()}
+                for f in usuario.favoritos.all()
+            ],
             # El secreto y los códigos de recuperación no se exportan: son credenciales, no datos personales
             'doble_factor': {'activo': doble_factor_activo(usuario)},
             'no_almacenado': 'Los mensajes del asistente no se guardan en Mi Ayudante.',
@@ -395,4 +400,45 @@ class ResultadoTestView(APIView):
         if not borrados:
             # Un resultado de otra persona responde igual que uno inexistente: no se revela que existe
             return Response({'error': 'No encontramos ese resultado en tu cuenta.'}, status=status.HTTP_404_NOT_FOUND)
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+class FavoritosView(APIView):
+    """Carreras guardadas en la cuenta: se conservan al cerrar sesión y entre dispositivos."""
+    permission_classes = [IsAuthenticated]
+
+    @doc.FAVORITOS_GET
+    def get(self, request):
+        return Response({'ids': list(request.user.favoritos.values_list('oferta_id', flat=True))})
+
+    @doc.FAVORITOS_POST
+    def post(self, request):
+        """Guarda una o varias ofertas. Repetir una ya guardada no es un error (idempotente)."""
+        datos = request.data if isinstance(request.data, dict) else {}
+        ids = datos.get('oferta_ids')
+        if ids is None:
+            ids = [datos.get('oferta_id')]
+        if not isinstance(ids, list) or not ids or len(ids) > 100:
+            return Response({'error': 'Indica la oferta a guardar.'}, status=status.HTTP_400_BAD_REQUEST)
+        try:
+            ids = {int(i) for i in ids}
+        except (TypeError, ValueError):
+            return Response({'error': 'El identificador de la oferta no es válido.'}, status=status.HTTP_400_BAD_REQUEST)
+        existentes = set(OfertaAcademica.objects.filter(id__in=ids).values_list('id', flat=True))
+        if not existentes:
+            return Response({'error': 'No encontramos esa carrera.'}, status=status.HTTP_404_NOT_FOUND)
+        Favorito.objects.bulk_create([Favorito(usuario=request.user, oferta_id=i) for i in existentes],
+                                     ignore_conflicts=True)
+        return Response({'ids': list(request.user.favoritos.values_list('oferta_id', flat=True))},
+                        status=status.HTTP_201_CREATED)
+
+
+class FavoritoView(APIView):
+    """Quita una oferta de las guardadas."""
+    permission_classes = [IsAuthenticated]
+
+    @doc.FAVORITO_DELETE
+    def delete(self, request, oferta_id):
+        Favorito.objects.filter(usuario=request.user, oferta_id=oferta_id).delete()
+        # Quitar una que no estaba guardada deja el mismo resultado: no es un error
         return Response(status=status.HTTP_204_NO_CONTENT)

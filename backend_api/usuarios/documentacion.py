@@ -127,3 +127,25 @@ BORRAR_RESULTADO = extend_schema(
     responses={204: OpenApiResponse(description='Resultado borrado'), 404: Error},
 )
 
+
+ETIQUETA_FAVORITOS = 'Carreras guardadas'
+ListaFavoritos = inline_serializer('Favoritos', {
+    'ids': serializers.ListField(child=serializers.IntegerField(), help_text='IDs de las ofertas guardadas'),
+})
+FAVORITOS_GET = extend_schema(
+    tags=[ETIQUETA_FAVORITOS], summary='Listar las carreras guardadas', operation_id='auth_favoritos_listar',
+    responses={200: ListaFavoritos},
+)
+FAVORITOS_POST = extend_schema(
+    tags=[ETIQUETA_FAVORITOS], summary='Guardar una o varias carreras', operation_id='auth_favoritos_guardar',
+    request=inline_serializer('GuardarFavorito', {
+        'oferta_id': serializers.IntegerField(required=False),
+        'oferta_ids': serializers.ListField(child=serializers.IntegerField(), required=False,
+                                           help_text='Varias a la vez (máx. 100), p. ej. las guardadas antes de iniciar sesión'),
+    }),
+    responses={201: ListaFavoritos, 400: Error, 404: Error},
+)
+FAVORITO_DELETE = extend_schema(
+    tags=[ETIQUETA_FAVORITOS], summary='Quitar una carrera guardada', operation_id='auth_favoritos_quitar',
+    responses={204: OpenApiResponse(description='Quitada (o no estaba guardada)')},
+)

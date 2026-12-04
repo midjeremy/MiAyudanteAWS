@@ -51,3 +51,24 @@ function api_get(string $ruta): ?array{
 function api_post(string $ruta, array $datos, ?string $token = null): array{
     return api_solicitud('POST', $ruta, $datos, $token);
 }
+
+// Llamada con la sesión del usuario. Si el token de acceso venció (1 hora), lo renueva una vez con el de
+// refresco (1 día) y repite la llamada. Sin sesión, o si la renovación falla, devuelve el 401 tal cual.
+function api_con_sesion(string $metodo, string $ruta, ?array $datos = null): array{
+    $token = $_SESSION['token_acceso'] ?? null;
+    if (empty($token)) {
+        return ['codigo' => 401, 'datos' => null];
+    }
+    $resultado = api_solicitud($metodo, $ruta, $datos, $token);
+    if ($resultado['codigo'] === 401 && !empty($_SESSION['token_refresco'])) {
+        $renovado = api_solicitud('POST', '/api/v1/auth/refresh/', ['refresh' => $_SESSION['token_refresco']]);
+        if ($renovado['codigo'] === 200 && !empty($renovado['datos']['access'])) {
+            $_SESSION['token_acceso'] = $renovado['datos']['access'];
+            if (!empty($renovado['datos']['refresh'])) {
+                $_SESSION['token_refresco'] = $renovado['datos']['refresh'];
+            }
+            $resultado = api_solicitud($metodo, $ruta, $datos, $_SESSION['token_acceso']);
+        }
+    }
+    return $resultado;
+}
