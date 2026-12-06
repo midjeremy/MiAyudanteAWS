@@ -65,6 +65,11 @@ def obtener_institucion():
     return institucion
 
 
+def faltantes_de(oferta):
+    campos = {'sede': 'sede', 'matricula_clp': 'matrícula', 'arancel_mensual_clp': 'arancel'}
+    return [nombre for campo, nombre in campos.items() if not oferta[campo]] or ['datos']
+
+
 def validar_items(items):
     """Separa las carreras completas de las que no se pueden publicar y explica por qué."""
     carreras = [item for item in items if item['tipo'] == 'carrera']
@@ -74,8 +79,11 @@ def validar_items(items):
             errores.append(f"Sin nombre: {carrera['url']}")
         elif not carrera['ofertas']:
             errores.append(f"Sin ofertas: {carrera['nombre']}")
-        elif any(not o['sede'] or not o['arancel_mensual_clp'] or not o['matricula_clp'] for o in carrera['ofertas']):
-            errores.append(f"Oferta incompleta: {carrera['nombre']}")
+        elif incompletas := [o for o in carrera['ofertas']
+                             if not o['sede'] or not o['arancel_mensual_clp'] or not o['matricula_clp']]:
+            # Qué falta y dónde, para no tener que revisar el JSON crudo en S3 cuando un lote se rechaza
+            detalle = '; '.join(f"{o['sede'] or 'sin sede'}: falta {', '.join(faltantes_de(o))}" for o in incompletas)
+            errores.append(f"Oferta incompleta: {carrera['nombre']} ({detalle})")
         else:
             validas.append(carrera)
     return validas, errores
@@ -146,7 +154,8 @@ def cargar_items(items, institucion, lote=None, cuotas_por_semestre=CUOTAS_POR_S
                     defaults={
                         'lote_scraping': lote,
                         'matricula_clp': oferta['matricula_clp'],
-                        'matricula_periodo': PERIODO_MATRICULA,
+                        # Lotes antiguos en S3 no traen el período: entonces era siempre semestral
+                        'matricula_periodo': oferta.get('matricula_periodo') or PERIODO_MATRICULA,
                         'arancel_mensual_clp': arancel_mensual,
                         'arancel_semestral_clp': arancel_semestral,
                         'arancel_anual_clp': arancel_anual,

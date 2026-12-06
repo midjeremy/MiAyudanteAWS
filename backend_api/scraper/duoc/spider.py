@@ -174,12 +174,14 @@ class DuocSpider(SitemapSpider):
         ofertas = []
         for tarjeta in response.css('section.dma-sa .dma-sa__card'):
             valores = ' '.join(tarjeta.css('.dma-sa__valores p::text').getall())
-            matricula = re.search(r'Matrícula semestral:\s*(\$[\d.]+)', valores)
+            # Las sedes presenciales publican 'Matrícula semestral'; Duoc Online, 'Matrícula anual'
+            matricula = re.search(r'Matr[ií]cula ?(semestral|anual)?: ?(\$[\d.]+)', ' '.join(valores.split()), re.IGNORECASE)
             arancel = re.search(r'Arancel mensual:\s*(\$[\d.]+)', valores)
             ofertas.append({
                 'sede': (tarjeta.css('.dma-sa__sede::text').get() or '').strip(),
                 'jornadas': extraer_jornadas(tarjeta.css('.dma-sa__jornada::text').get()),
-                'matricula_clp': limpiar_dinero(matricula.group(1)) if matricula else None,
+                'matricula_clp': limpiar_dinero(matricula.group(2)) if matricula else None,
+                'matricula_periodo': (matricula.group(1) or '').lower() if matricula else '',
                 'arancel_mensual_clp': limpiar_dinero(arancel.group(1)) if arancel else None,
             })
 
