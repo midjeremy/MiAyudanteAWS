@@ -210,14 +210,15 @@ $url_comparar_sesion = 'comparar.php?' . http_build_query(['ids' => $_SESSION['c
                 <?php endif; ?>
                 
                 <div class="main-search-bar">
-                    <input type="text" name="q" value="<?= htmlspecialchars($busqueda) ?>" placeholder="Buscar carrera (ej. Informática, Diseño...)">
-                    <button type="submit" class="btn-search">🔍</button>
+                    <label for="filtro-q" class="sr-only">Buscar carrera</label>
+                    <input type="text" id="filtro-q" name="q" value="<?= htmlspecialchars($busqueda) ?>" placeholder="Buscar carrera (ej. Informática, Diseño...)">
+                    <button type="submit" class="btn-search" aria-label="Buscar">🔍</button>
                 </div>
 
                 <div class="filters-row">
                     <div class="filter-group">
-                        <label>Área de estudio</label>
-                        <select name="area" onchange="this.form.submit()">
+                        <label for="filtro-area">Área de estudio</label>
+                        <select id="filtro-area" name="area" onchange="this.form.submit()">
                             <option value="">Todas</option>
                             <option value="tecnologia" <?= $area === 'tecnologia' ? 'selected' : '' ?>>Tecnología</option>
                             <option value="diseno" <?= $area === 'diseno' ? 'selected' : '' ?>>Diseño</option>
@@ -225,8 +226,8 @@ $url_comparar_sesion = 'comparar.php?' . http_build_query(['ids' => $_SESSION['c
                     </div>
 
                     <div class="filter-group">
-                        <label>Institución</label>
-                        <select name="institucion" onchange="this.form.submit()">
+                        <label for="filtro-institucion">Institución</label>
+                        <select id="filtro-institucion" name="institucion" onchange="this.form.submit()">
                             <option value="">Todas</option>
                             <option value="inacap" <?= $institucion === 'inacap' ? 'selected' : '' ?>>INACAP</option>
                             <option value="duoc" <?= $institucion === 'duoc' ? 'selected' : '' ?>>Duoc UC</option>
@@ -234,8 +235,8 @@ $url_comparar_sesion = 'comparar.php?' . http_build_query(['ids' => $_SESSION['c
                     </div>
 
                     <div class="filter-group">
-                        <label>Modalidad</label>
-                        <select name="modalidad" onchange="this.form.submit()">
+                        <label for="filtro-modalidad">Modalidad</label>
+                        <select id="filtro-modalidad" name="modalidad" onchange="this.form.submit()">
                             <option value="">Todas</option>
                             <option value="presencial" <?= $modalidad === 'presencial' ? 'selected' : '' ?>>Presencial</option>
                             <option value="online" <?= $modalidad === 'online' ? 'selected' : '' ?>>Online</option>
@@ -243,8 +244,8 @@ $url_comparar_sesion = 'comparar.php?' . http_build_query(['ids' => $_SESSION['c
                     </div>
 
                     <div class="filter-group">
-                        <label>Región</label>
-                        <select name="region" onchange="this.form.submit()">
+                        <label for="filtro-region">Región</label>
+                        <select id="filtro-region" name="region" onchange="this.form.submit()">
                             <option value="">Todas</option>
                             <?php foreach ($filtros['regiones'] ?? [] as $opcion_region): ?>
                                 <?php if ($opcion_region === 'Online') continue; ?>

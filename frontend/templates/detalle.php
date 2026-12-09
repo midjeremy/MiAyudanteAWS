@@ -215,7 +215,7 @@ $url_malla_principal = ($malla_mencion_activa && !empty($malla_mencion_activa['m
                     <?php endif; ?>
 
                     <p class="carrera-descripcion">
-                        <?= htmlspecialchars($detalle['descripcion']) ?>
+                        <?= nl2br(htmlspecialchars($detalle['descripcion'])) ?>
                         <?php if ($mencion_activa !== ''): ?>
                             <strong>Especialización seleccionada: Mención <?= htmlspecialchars($mencion_activa) ?>.</strong>
                         <?php endif; ?>

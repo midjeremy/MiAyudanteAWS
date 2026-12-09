@@ -57,19 +57,11 @@ if (isset($_GET['agregar'])) {
         $nueva_clave = clave_unica_comparar($nuevo_item);
 
         $ya_existe = false;
-        foreach ($_SESSION['comparar'] as $idx => $existente) {
+        foreach ($_SESSION['comparar'] as $existente) {
             if (clave_unica_comparar($existente) === $nueva_clave) {
                 $ya_existe = true;
                 break;
             }
-            // Si estaba la misma oferta sin mención y ahora se elige con mención, actualizarla
-            $ya_existe = false;
-            foreach ($_SESSION['comparar'] as $existente) {
-            if (clave_unica_comparar($existente) === $nueva_clave) {
-                $ya_existe = true;
-                break;
-            }
-        }
         }
 
         if (!$ya_existe) {
@@ -404,7 +396,8 @@ $carrera2 = $carreras_seleccionadas[1] ?? null;
                     <form action="carreras.php" method="GET">
                         <div class="search-box">
                             <span class="search-icon">🔍</span>
-                            <input type="text" name="q" placeholder="Buscar carrera..." autocomplete="off">
+                            <label for="agregar-q" class="sr-only">Buscar carrera para agregar</label>
+                            <input type="text" id="agregar-q" name="q" placeholder="Buscar carrera..." autocomplete="off">
                         </div>
                         <button type="submit" class="btn-primary-full" style="width: 100%; margin-top: 10px; cursor: pointer;">Explorar carreras</button>
                     </form>
