@@ -51,6 +51,47 @@ function duracion_de_oferta(array $row): string{
     return $semestres ? anos_desde_meses($semestres * 6) : 'No informada';
 }
 
+// Menciones de la carrera como lista de nombres. /api/v1/ofertas/ las entrega como textos y
+// /api/v1/carreras/ como objetos {nombre, competencias}: se aceptan los dos formatos.
+function menciones_de(array $row): array{
+    $nombres = [];
+    foreach ($row['menciones'] ?? [] as $mencion) {
+        $nombre = is_array($mencion) ? ($mencion['nombre'] ?? '') : $mencion;
+        if (is_string($nombre) && trim($nombre) !== '') {
+            $nombres[] = trim($nombre);
+        }
+    }
+    return $nombres;
+}
+
+// Solo enlaces http(s): evita javascript: u otros esquemas si la fuente cambiara
+function url_segura($url): string{
+    $url = trim((string) $url);
+    return preg_match('#^https?://#i', $url) ? $url : '';
+}
+
+// Las descargas de PDF son rutas de la propia API (/api/v1/carreras/<id>/malla.pdf)
+function ruta_api_segura($ruta): string{
+    $ruta = trim((string) $ruta);
+    return preg_match('#^/api/v1/[A-Za-z0-9/._-]+$#', $ruta) ? $ruta : '';
+}
+
+// [{etiqueta, url}] de la API; si no viene, se usa malla_url cuando no es un PDF
+function mallas_digitales_de(array $row): array{
+    $mallas = [];
+    foreach ($row['mallas_digitales'] ?? [] as $malla) {
+        $url = is_array($malla) ? url_segura($malla['url'] ?? '') : '';
+        if ($url !== '') {
+            $mallas[] = ['etiqueta' => (string) ($malla['etiqueta'] ?? 'Malla digital'), 'url' => $url];
+        }
+    }
+    $principal = url_segura($row['malla_url'] ?? '');
+    if (!$mallas && $principal !== '' && !preg_match('#\.pdf($|\?)#i', $principal)) {
+        $mallas[] = ['etiqueta' => 'Malla digital', 'url' => $principal];
+    }
+    return $mallas;
+}
+
 function oferta_a_tarjeta(array $row): array{
     $institucion = $row['institucion'] ?? '';
     $inst_clave = strtolower($row['institucion_codigo'] ?? '');
@@ -73,6 +114,7 @@ function oferta_a_tarjeta(array $row): array{
         "duracion" => duracion_de_oferta($row),  // NUEVO: antes solo semestres
         "arancel" => $arancel['texto'],
         "arancel_periodo" => $arancel['periodo'],
+        "menciones" => menciones_de($row),
     ];
 }
 
@@ -87,6 +129,7 @@ function carrera_a_tarjeta(array $row): array{
         'duracion_meses' => $row['duracion_meses'] ?? null,  // NUEVO
         'modalidad' => implode(' / ', $row['modalidades'] ?? []) ?: 'No informada',
         'arancel_referencia' => $row['arancel_desde'] ?? null,
+        'menciones' => $row['menciones'] ?? [],
     ]);
     $total_sedes = (int) ($row['total_sedes'] ?? 0);
     $tarjeta['ubicacion'] = ($total_sedes === 1) ? ($row['sedes'][0] ?? '1 sede') : $total_sedes . ' sedes';
@@ -188,6 +231,17 @@ function oferta_a_detalle(array $row): array {
         'duracion_texto'  => $duracion_texto,
         'campus_texto'    => $campus_texto,
         'modalidad_texto' => $modalidad_texto,
-        'malla_pdf'       => $row['malla_url'] ?? ($row['s3_url_malla_pdf'] ?? ($row['malla_pdf'] ?? '')),
+        // Malla digital en el sitio de la institución y descarga en PDF (ruta /api/v1/... servida por Nginx)
+        'malla_url'       => url_segura($row['malla_url'] ?? ''),
+        'malla_pdf'       => ruta_api_segura($row['malla_pdf_url'] ?? ''),
+        // Botones "Ver malla …": INACAP publica a veces malla diurna y vespertina por separado
+        'mallas_digitales' => mallas_digitales_de($row),
+        'url_carrera'     => url_segura($row['url_carrera'] ?? ''),
+        'mallas_menciones' => array_values(array_filter(array_map(fn($m) => is_array($m) ? [
+            'nombre'    => (string) ($m['nombre'] ?? ''),
+            'malla_url' => url_segura($m['malla_url'] ?? ''),
+            'malla_pdf' => ruta_api_segura($m['malla_pdf_url'] ?? ''),
+        ] : null, $row['mallas_menciones'] ?? []))),
+        'menciones'       => menciones_de($row),
     ]);
 }

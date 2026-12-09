@@ -7,6 +7,7 @@ require_once 'favoritos.php';
 if (!isset($_SESSION['comparar']) || !is_array($_SESSION['comparar'])) {
     $_SESSION['comparar'] = [];
 }
+
 $oferta_id = max(0, intval($_GET['id'] ?? 0));
 if ($oferta_id === 0) {
     header('Location: carreras.php');
@@ -14,9 +15,14 @@ if ($oferta_id === 0) {
 }
 
 // Guardar o quitar de favoritos: POST con token CSRF (ver favoritos.php).
-// Un enlace antiguo con &toggle_fav=1 ya no cambia nada: solo se limpia de la URL.
+// Conserva la mención activa en la URL tras procesar el formulario o limpiar ?toggle_fav.
 if (favoritos_procesar_post() || isset($_GET['toggle_fav'])) {
-    header('Location: detalle.php?id=' . $oferta_id);
+    $params_redir = ['id' => $oferta_id];
+    $mencion_redir = trim((string) ($_GET['mencion'] ?? ''));
+    if ($mencion_redir !== '') {
+        $params_redir['mencion'] = $mencion_redir;
+    }
+    header('Location: detalle.php?' . http_build_query($params_redir));
     exit;
 }
 
@@ -30,21 +36,73 @@ if ($respuesta === null || empty($respuesta['id'])) {
     $detalle = oferta_a_detalle($respuesta);
 }
 
-$en_comparador = in_array($oferta_id, $_SESSION['comparar']);
+// 1. Detectar primero si el usuario seleccionó una mención específica por URL (?mencion=...)
+$mencion_activa = '';
+$malla_mencion_activa = null;
+$mencion_param = trim((string) ($_GET['mencion'] ?? ''));
+
+if ($mencion_param !== '' && !empty($detalle['menciones'])) {
+    foreach ($detalle['menciones'] as $m_nombre) {
+        if (mb_strtolower($m_nombre, 'UTF-8') === mb_strtolower($mencion_param, 'UTF-8')) {
+            $mencion_activa = $m_nombre;
+            break;
+        }
+    }
+}
+
+// 2. Verificar si esta combinación exacta (id + mención activa) ya está en el comparador
+$en_comparador = false;
+foreach ($_SESSION['comparar'] as $item_comp) {
+    if (is_array($item_comp)) {
+        $comp_id = intval($item_comp['id'] ?? 0);
+        $comp_mencion = trim((string) ($item_comp['mencion'] ?? ''));
+    } elseif (is_string($item_comp) && str_contains($item_comp, '::')) {
+        [$id_s, $m_s] = explode('::', $item_comp, 2);
+        $comp_id = intval($id_s);
+        $comp_mencion = trim($m_s);
+    } else {
+        $comp_id = intval($item_comp);
+        $comp_mencion = '';
+    }
+
+    if ($comp_id === $oferta_id && mb_strtolower($comp_mencion, 'UTF-8') === mb_strtolower($mencion_activa, 'UTF-8')) {
+        $en_comparador = true;
+        break;
+    }
+}
 $total_comparando = count($_SESSION['comparar']);
+
+// Buscar la malla PDF y digital específica de la mención seleccionada
+if ($mencion_activa !== '' && !empty($detalle['mallas_menciones'])) {
+    foreach ($detalle['mallas_menciones'] as $mm) {
+        if (mb_strtolower($mm['nombre'], 'UTF-8') === mb_strtolower($mencion_activa, 'UTF-8')) {
+            $malla_mencion_activa = $mm;
+            break;
+        }
+    }
+}
+
+// Resolver enlaces principales de malla (prioriza la mención activa si existe)
+$pdf_principal = ($malla_mencion_activa && !empty($malla_mencion_activa['malla_pdf']))
+    ? $malla_mencion_activa['malla_pdf']
+    : ($detalle['malla_pdf'] ?? '');
+
+$url_malla_principal = ($malla_mencion_activa && !empty($malla_mencion_activa['malla_url']))
+    ? $malla_mencion_activa['malla_url']
+    : ($detalle['malla_url'] ?? '');
 ?>
 <!DOCTYPE html>
 <html lang="es">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title><?= $detalle ? htmlspecialchars($detalle['nombre']) . ' - Mi Ayudante' : 'Detalle de carrera - Mi Ayudante' ?></title>
+    <title><?= $detalle ? htmlspecialchars($detalle['nombre'] . ($mencion_activa !== '' ? ' - Mención ' . $mencion_activa : '')) . ' - Mi Ayudante' : 'Detalle de carrera - Mi Ayudante' ?></title>
     <link rel="icon" type="image/png" href="../static/img/Birrete.ico">
     <link rel="stylesheet" href="../static/css/carreras.css">
     <link rel="stylesheet" href="../static/css/detalle.css">
     <link rel="stylesheet" href="../static/css/responsive.css">
-    <link rel="stylesheet" href="/static/css/chat.css">
-    <script src="/static/js/chat.js" defer></script>
+    <link rel="stylesheet" href="../static/css/chat.css">
+    <script src="../static/js/chat.js" defer></script>
 </head>
 <body class="portal-body">
 
@@ -117,29 +175,95 @@ $total_comparando = count($_SESSION['comparar']);
                             <span class="inst-brand-name"><?= htmlspecialchars($detalle['institucion']) ?></span>
                         </div>
 
-                        <?= favorito_boton((int) $detalle['id'], 'detalle.php?id=' . (int) $detalle['id'], 'btn-circle-fav') ?>
+                        <?php
+                            $accion_fav = 'detalle.php?id=' . (int) $detalle['id']
+                                . ($mencion_activa !== '' ? '&mencion=' . urlencode($mencion_activa) : '');
+                        ?>
+                        <?= favorito_boton((int) $detalle['id'], $accion_fav, 'btn-circle-fav') ?>
                     </div>
 
-                    <h1 class="carrera-titulo-principal"><?= htmlspecialchars($detalle['nombre']) ?></h1>
+                    <h1 class="carrera-titulo-principal">
+                        <?= htmlspecialchars($detalle['nombre']) ?>
+                        <?php if ($mencion_activa !== ''): ?>
+                            <span class="mencion-titulo-sufijo">Mención <?= htmlspecialchars($mencion_activa) ?></span>
+                        <?php endif; ?>
+                    </h1>
+
+                    <?php if (!empty($detalle['menciones'])): ?>
+                        <div class="carrera-menciones">
+                            <span class="carrera-menciones-label">Menciones disponibles:</span>
+                            <?php foreach ($detalle['menciones'] as $mencion): ?>
+                                <?php
+                                    $es_mencion_activa = ($mencion_activa !== '' && strcasecmp($mencion_activa, $mencion) === 0);
+                                    $href_mencion = $es_mencion_activa
+                                        ? 'detalle.php?id=' . $detalle['id']
+                                        : 'detalle.php?id=' . $detalle['id'] . '&mencion=' . urlencode($mencion);
+                                ?>
+                                <a href="<?= htmlspecialchars($href_mencion) ?>"
+                                class="pill-mencion <?= $es_mencion_activa ? 'active' : '' ?>"
+                                title="<?= $es_mencion_activa ? 'Volver a la carrera general' : 'Ver detalle con mención ' . htmlspecialchars($mencion) ?>">
+                                    <?= htmlspecialchars($mencion) ?>
+                                </a>
+                            <?php endforeach; ?>
+
+                            <?php if ($mencion_activa !== ''): ?>
+                                <a href="detalle.php?id=<?= $detalle['id'] ?>" class="pill-mencion-reset">
+                                    ✕ Ver carrera general
+                                </a>
+                            <?php endif; ?>
+                        </div>
+                    <?php endif; ?>
 
                     <p class="carrera-descripcion">
-                        <?= nl2br(htmlspecialchars($detalle['descripcion'])) ?>
+                        <?= htmlspecialchars($detalle['descripcion']) ?>
+                        <?php if ($mencion_activa !== ''): ?>
+                            <strong>Especialización seleccionada: Mención <?= htmlspecialchars($mencion_activa) ?>.</strong>
+                        <?php endif; ?>
                     </p>
 
                     <div class="carrera-cta-row">
-                        <?php if (!empty($detalle['malla_pdf'])): ?>
-                            <a href="<?= htmlspecialchars($detalle['malla_pdf']) ?>"
-                               target="_blank"
-                               rel="noopener noreferrer"
-                               class="btn-navy-primary">
-                                Ver Malla Curricular
+                        <?php if ($pdf_principal !== ''): ?>
+                            <a href="<?= htmlspecialchars($pdf_principal) ?>"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            class="btn-navy-primary">
+                                Descargar Malla (PDF)<?= $mencion_activa !== '' ? ' · ' . htmlspecialchars($mencion_activa) : '' ?>
                             </a>
-                        <?php else: ?>
-                            <span class="btn-navy-primary btn-disabled" title="Malla PDF no publicada por la institución">
-                                Malla Curricular no publicada
-                            </span>
+                        <?php endif; ?>
+
+                        <?php if ($url_malla_principal !== ''): ?>
+                            <a href="<?= htmlspecialchars($url_malla_principal) ?>"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            class="btn-navy-outline">
+                                Ver malla digital<?= $mencion_activa !== '' ? ' (' . htmlspecialchars($mencion_activa) . ')' : '' ?> ↗
+                            </a>
                         <?php endif; ?>
                     </div>
+
+                    <?php if (!empty($detalle['mallas_menciones'])): ?>
+                        <div class="mallas-menciones">
+                            <h3 class="mallas-menciones-titulo">Malla de cada mención</h3>
+                            <ul>
+                                <?php foreach ($detalle['mallas_menciones'] as $mm): ?>
+                                    <?php $fila_activa = ($mencion_activa !== '' && strcasecmp($mencion_activa, $mm['nombre']) === 0); ?>
+                                    <li class="<?= $fila_activa ? 'mencion-row-activa' : '' ?>">
+                                        <a href="detalle.php?id=<?= $detalle['id'] ?>&mencion=<?= urlencode($mm['nombre']) ?>"
+                                        class="mallas-menciones-nombre mallas-menciones-link">
+                                            <?= htmlspecialchars($mm['nombre']) ?>
+                                            <?= $fila_activa ? ' (Seleccionada)' : '' ?>
+                                        </a>
+                                        <?php if (!empty($mm['malla_pdf'])): ?>
+                                            <a href="<?= htmlspecialchars($mm['malla_pdf']) ?>" target="_blank" rel="noopener noreferrer">PDF</a>
+                                        <?php endif; ?>
+                                        <?php if (!empty($mm['malla_url'])): ?>
+                                            <a href="<?= htmlspecialchars($mm['malla_url']) ?>" target="_blank" rel="noopener noreferrer">Ver en el sitio ↗</a>
+                                        <?php endif; ?>
+                                    </li>
+                                <?php endforeach; ?>
+                            </ul>
+                        </div>
+                    <?php endif; ?>
 
                     <hr class="detalle-separador">
 
@@ -196,6 +320,22 @@ $total_comparando = count($_SESSION['comparar']);
                                 <dt>Modalidad:</dt>
                                 <dd><?= htmlspecialchars($detalle['modalidad_texto']) ?></dd>
                             </div>
+                            <?php if (!empty($detalle['menciones'])): ?>
+                                <div class="clave-item">
+                                    <dt><?= $mencion_activa !== '' ? 'Mención:' : 'Menciones:' ?></dt>
+                                    <dd>
+                                        <?php if ($mencion_activa !== ''): ?>
+                                            <strong><?= htmlspecialchars($mencion_activa) ?></strong>
+                                            <br>
+                                            <a href="detalle.php?id=<?= $detalle['id'] ?>" style="font-size: 12px; color: #4f46e5; text-decoration: none;">
+                                                Ver todas (<?= count($detalle['menciones']) ?>)
+                                            </a>
+                                        <?php else: ?>
+                                            <?= htmlspecialchars(implode(' · ', $detalle['menciones'])) ?>
+                                        <?php endif; ?>
+                                    </dd>
+                                </div>
+                            <?php endif; ?>
                         </dl>
 
                         <div class="sidebar-botones-stack">
@@ -204,17 +344,26 @@ $total_comparando = count($_SESSION['comparar']);
                                     ✓ En el comparador (<?= $total_comparando ?>/2)
                                 </a>
                             <?php else: ?>
-                                <a href="comparar.php?agregar=<?= $detalle['id'] ?>" class="btn-navy-block">
-                                    + Comparar Carrera
+                                <?php
+                                    $params_agregar = ['agregar' => $detalle['id']];
+                                    if ($mencion_activa !== '') {
+                                        $params_agregar['mencion'] = $mencion_activa;
+                                    }
+                                ?>
+                                <a href="comparar.php?<?= htmlspecialchars(http_build_query($params_agregar)) ?>" class="btn-navy-block">
+                                    + Comparar <?= $mencion_activa !== '' ? 'Mención' : 'Carrera' ?>
                                 </a>
                             <?php endif; ?>
 
-                            <?php if (!empty($detalle['malla_pdf'])): ?>
-                                <a href="<?= htmlspecialchars($detalle['malla_pdf']) ?>"
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                class="btn-navy-block">
-                                    Descargar Malla
+                            <?php if ($pdf_principal !== ''): ?>
+                                <a href="<?= htmlspecialchars($pdf_principal) ?>" class="btn-navy-block" download>
+                                    Descargar Malla (PDF)
+                                </a>
+                            <?php endif; ?>
+                            <?php if (!empty($detalle['url_carrera'])): ?>
+                                <a href="<?= htmlspecialchars($detalle['url_carrera']) ?>" target="_blank"
+                                   rel="noopener noreferrer" class="btn-navy-block">
+                                    Ver carrera en <?= htmlspecialchars($detalle['institucion']) ?> ↗
                                 </a>
                             <?php endif; ?>
                         </div>
