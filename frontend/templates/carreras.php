@@ -125,11 +125,11 @@ $url_comparar_sesion = 'comparar.php?' . http_build_query(['ids' => $_SESSION['c
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Explorar carreras - Mi Ayudante</title>
-    <link rel="icon" type="image/png"  href="/static/img/Birrete.ico">
-    <link rel="stylesheet" href="/static/css/carreras.css">
-    <link rel="stylesheet" href="/static/css/responsive.css">
-    <link rel="stylesheet" href="/static/css/chat.css">
-    <script src="/static/js/chat.js" defer></script>
+    <link rel="icon" type="image/png"  href="../static/img/Birrete.ico">
+    <link rel="stylesheet" href="../static/css/carreras.css">
+    <link rel="stylesheet" href="../static/css/responsive.css">
+    <link rel="stylesheet" href="../static/css/chat.css">
+    <script src="../static/js/chat.js" defer></script>
 </head>
 <body class="portal-body">
 
@@ -210,15 +210,14 @@ $url_comparar_sesion = 'comparar.php?' . http_build_query(['ids' => $_SESSION['c
                 <?php endif; ?>
                 
                 <div class="main-search-bar">
-                    <label for="filtro-q" class="sr-only">Buscar carrera</label>
-                    <input type="text" id="filtro-q" name="q" value="<?= htmlspecialchars($busqueda) ?>" placeholder="Buscar carrera (ej. Informática, Diseño...)">
-                    <button type="submit" class="btn-search" aria-label="Buscar">🔍</button>
+                    <input type="text" name="q" value="<?= htmlspecialchars($busqueda) ?>" placeholder="Buscar carrera (ej. Informática, Diseño...)">
+                    <button type="submit" class="btn-search">🔍</button>
                 </div>
 
                 <div class="filters-row">
                     <div class="filter-group">
-                        <label for="filtro-area">Área de estudio</label>
-                        <select id="filtro-area" name="area" onchange="this.form.submit()">
+                        <label>Área de estudio</label>
+                        <select name="area" onchange="this.form.submit()">
                             <option value="">Todas</option>
                             <option value="tecnologia" <?= $area === 'tecnologia' ? 'selected' : '' ?>>Tecnología</option>
                             <option value="diseno" <?= $area === 'diseno' ? 'selected' : '' ?>>Diseño</option>
@@ -226,8 +225,8 @@ $url_comparar_sesion = 'comparar.php?' . http_build_query(['ids' => $_SESSION['c
                     </div>
 
                     <div class="filter-group">
-                        <label for="filtro-institucion">Institución</label>
-                        <select id="filtro-institucion" name="institucion" onchange="this.form.submit()">
+                        <label>Institución</label>
+                        <select name="institucion" onchange="this.form.submit()">
                             <option value="">Todas</option>
                             <option value="inacap" <?= $institucion === 'inacap' ? 'selected' : '' ?>>INACAP</option>
                             <option value="duoc" <?= $institucion === 'duoc' ? 'selected' : '' ?>>Duoc UC</option>
@@ -235,8 +234,8 @@ $url_comparar_sesion = 'comparar.php?' . http_build_query(['ids' => $_SESSION['c
                     </div>
 
                     <div class="filter-group">
-                        <label for="filtro-modalidad">Modalidad</label>
-                        <select id="filtro-modalidad" name="modalidad" onchange="this.form.submit()">
+                        <label>Modalidad</label>
+                        <select name="modalidad" onchange="this.form.submit()">
                             <option value="">Todas</option>
                             <option value="presencial" <?= $modalidad === 'presencial' ? 'selected' : '' ?>>Presencial</option>
                             <option value="online" <?= $modalidad === 'online' ? 'selected' : '' ?>>Online</option>
@@ -244,8 +243,8 @@ $url_comparar_sesion = 'comparar.php?' . http_build_query(['ids' => $_SESSION['c
                     </div>
 
                     <div class="filter-group">
-                        <label for="filtro-region">Región</label>
-                        <select id="filtro-region" name="region" onchange="this.form.submit()">
+                        <label>Región</label>
+                        <select name="region" onchange="this.form.submit()">
                             <option value="">Todas</option>
                             <?php foreach ($filtros['regiones'] ?? [] as $opcion_region): ?>
                                 <?php if ($opcion_region === 'Online') continue; ?>
@@ -280,7 +279,7 @@ $url_comparar_sesion = 'comparar.php?' . http_build_query(['ids' => $_SESSION['c
                     <?php 
                         $en_comparador = in_array($carrera['id'], $_SESSION['comparar']);
 
-                        // El corazón envía un POST a esta misma página, con los filtros actuales
+                        // El corazón envía un POST a esta misma página, conservando los filtros actuales
                         $accion_fav = 'carreras.php' . (!empty($_GET) ? '?' . http_build_query($_GET) : '');
 
                         $query_comp = $_GET;
@@ -303,6 +302,12 @@ $url_comparar_sesion = 'comparar.php?' . http_build_query(['ids' => $_SESSION['c
                             <div class="career-details">
                                 <h2><a href="<?= !empty($carrera['es_carrera']) ? htmlspecialchars($link_ver_sedes) : 'detalle.php?id=' . $carrera['id'] ?>"><?= htmlspecialchars($carrera['nombre']) ?></a></h2>
                                 <p class="institution-name"><?= htmlspecialchars($carrera['institucion']) ?></p>
+                                <?php if (!empty($carrera['menciones'])): ?>
+                                    <p class="career-menciones" title="Menciones que publica la institución">
+                                        🎓 <?= count($carrera['menciones']) === 1 ? 'Mención' : 'Menciones' ?>:
+                                        <?= htmlspecialchars(implode(' · ', $carrera['menciones'])) ?>
+                                    </p>
+                                <?php endif; ?>
 
                                 <div class="career-meta">
                                     <span>📍 <?= htmlspecialchars($carrera['ubicacion']) ?></span>

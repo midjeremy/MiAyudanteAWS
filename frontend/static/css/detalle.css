@@ -128,11 +128,6 @@
     text-decoration: none;
     font-size: 16px;
     transition: transform 0.15s ease, background-color 0.2s ease;
-    /* Ahora es un <button> (POST): sin el borde ni el relleno del navegador */
-    border: none;
-    padding: 0;
-    cursor: pointer;
-    font-family: inherit;
 }
 
 .btn-circle-fav:hover {
@@ -375,4 +370,109 @@
     .carrera-titulo-principal {
         font-size: 24px;
     }
+}
+/* Menciones de la carrera (Duoc UC publica, por ejemplo, Gastronomía Internacional con dos menciones) */
+.carrera-menciones {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin: 4px 0 16px;
+}
+.carrera-menciones-label {
+    font-weight: 600;
+    font-size: 14px;
+}
+.pill-mencion {
+    display: inline-block;
+    padding: 4px 12px;
+    border-radius: 999px;
+    border: 1px solid currentColor;
+    font-size: 13px;
+    line-height: 1.4;
+}
+
+/* Mallas: botón secundario "Ver malla en <institución>" y lista de mallas por mención */
+.carrera-cta-row { display: flex; flex-wrap: wrap; gap: 12px; }
+.btn-navy-outline {
+    display: inline-flex; align-items: center; padding: 12px 22px; border-radius: 8px;
+    border: 2px solid #16215c; color: #16215c; background: transparent; font-weight: 600; text-decoration: none;
+}
+.btn-navy-outline:hover { background: #16215c; color: #fff; }
+.mallas-menciones { margin-top: 20px; padding: 16px 20px; border: 1px solid #e3e6ee; border-radius: 10px; background: #f8f9fc; }
+.mallas-menciones-titulo { font-size: 1rem; margin: 0 0 10px; color: #16215c; }
+.mallas-menciones ul { list-style: none; margin: 0; padding: 0; }
+.mallas-menciones li { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 8px 0; border-top: 1px solid #e3e6ee; }
+.mallas-menciones li:first-child { border-top: 0; }
+.mallas-menciones-nombre { flex: 1 1 200px; font-weight: 600; }
+.mallas-menciones a { color: #c00000; font-weight: 600; text-decoration: none; }
+.mallas-menciones a:hover { text-decoration: underline; }
+
+/* Subtítulo de mención activa junto al H1 */
+.mencion-titulo-sufijo {
+    display: inline-block;
+    font-size: 18px;
+    font-weight: 700;
+    color: #16215c;
+    background-color: #eef2ff;
+    border: 1px solid #c7d2fe;
+    padding: 4px 14px;
+    border-radius: 999px;
+    vertical-align: middle;
+    margin-left: 8px;
+}
+
+/* Píldoras de menciones clicables */
+a.pill-mencion {
+    text-decoration: none;
+    color: #1e293b;
+    background-color: #ffffff;
+    border: 1px solid #94a3b8;
+    cursor: pointer;
+    transition: all 0.18s ease;
+}
+
+a.pill-mencion:hover {
+    background-color: #eef2ff;
+    border-color: #16215c;
+    color: #16215c;
+    transform: translateY(-1px);
+}
+
+a.pill-mencion.active {
+    background-color: #16215c;
+    border-color: #16215c;
+    color: #ffffff;
+    font-weight: 600;
+}
+
+.pill-mencion-reset {
+    font-size: 12.5px;
+    font-weight: 600;
+    color: #64748b;
+    text-decoration: none;
+    padding: 4px 8px;
+}
+
+.pill-mencion-reset:hover {
+    color: #dc2626;
+    text-decoration: underline;
+}
+
+/* Enlace y resaltado en la tabla inferior de mallas por mención */
+.mallas-menciones-link {
+    color: #0f172a !important;
+    text-decoration: none;
+}
+
+.mallas-menciones-link:hover {
+    color: #16215c !important;
+    text-decoration: underline;
+}
+
+.mallas-menciones li.mencion-row-activa {
+    background-color: #eef2ff;
+    padding-left: 10px;
+    padding-right: 10px;
+    border-radius: 8px;
 }

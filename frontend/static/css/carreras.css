@@ -788,3 +788,9 @@ a {
 .ai-chat-footer button:hover {
     background: var(--brand-purple-hover);
 }
+/* Menciones de la carrera en la tarjeta del buscador */
+.career-menciones {
+    margin: 2px 0 6px;
+    font-size: 13px;
+    opacity: 0.85;
+}
