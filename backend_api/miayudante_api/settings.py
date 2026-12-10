@@ -69,6 +69,7 @@ INSTALLED_APPS = [
     'chatbot',
     'usuarios',
     'Test_Ikigai',
+    'Recuperacion_email',
 ]
 
 MIDDLEWARE = [
@@ -110,6 +111,8 @@ REST_FRAMEWORK = {
         'auth': '20/min',
         # Códigos del doble factor (6 dígitos): pocos intentos para que no se puedan adivinar
         'auth_2fa': '5/min',
+        # Recuperar contraseña: cada solicitud envía un correo (evita llenar la bandeja de alguien)
+        'recuperacion': '3/min',
         'chatbot': '10/min',
         # KPI-04: inicio de intentos del test (evita inflar el indicador con peticiones repetidas)
         'test_intentos': '30/min',

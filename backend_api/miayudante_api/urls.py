@@ -20,6 +20,7 @@ from drf_spectacular.views import SpectacularAPIView, SpectacularSwaggerView
 
 from scraper import api, api_carreras, api_mallas, salud, views
 from Test_Ikigai.views import IntentoTestView, PreguntasIkigaiView, ResultadoIkigaiView
+from Recuperacion_email.views import ConfirmarCambioView, SolicitarCodigoView, VerificarCodigoView
 
 urlpatterns = [
     path('admin/', admin.site.urls),
@@ -45,4 +46,8 @@ urlpatterns = [
     path('api/v1/ikigai/resultado/', ResultadoIkigaiView.as_view(), name='ikigai_resultado'),
     path('', include('chatbot.urls')),
     path('', include('usuarios.urls')),
+    # Recuperación de contraseña por correo electrónico
+    path('api/v1/auth/password-reset/', SolicitarCodigoView.as_view(), name='password_reset'),
+    path('api/v1/auth/password-reset/verify/', VerificarCodigoView.as_view(), name='password_reset_verify'),
+    path('api/v1/auth/password-reset/confirm/', ConfirmarCambioView.as_view(), name='password_reset_confirm'),
 ]
