@@ -7,11 +7,14 @@ los workers de Gunicorn.
 """
 import time
 
+from django.conf import settings
 from django.core.cache import cache
 from rest_framework_simplejwt.authentication import JWTAuthentication
 from rest_framework_simplejwt.exceptions import InvalidToken
 
 PREFIJO = 'jwt_revocado:'
+# Sesiones de una cuenta cerradas en bloque (p. ej. al restablecer la contraseña): instante del cierre
+PREFIJO_USUARIO = 'jwt_revocado_usuario:'
 
 
 def revocar_acceso(token):
@@ -24,8 +27,26 @@ def revocar_acceso(token):
         cache.set(PREFIJO + str(jti), True, timeout=restante)
 
 
+def revocar_sesiones_usuario(usuario):
+    """Cierra todas las sesiones abiertas de una cuenta.
+
+    Los tokens de refresco emitidos pasan a la lista negra. Los de acceso no se pueden listar (no se guardan),
+    así que se anota el instante del cierre: los emitidos antes dejan de servir hasta que vence el último posible.
+    """
+    from rest_framework_simplejwt.token_blacklist.models import BlacklistedToken, OutstandingToken
+
+    for pendiente in OutstandingToken.objects.filter(user=usuario).exclude(blacklistedtoken__isnull=False):
+        BlacklistedToken.objects.get_or_create(token=pendiente)
+    vigencia = int(settings.SIMPLE_JWT['ACCESS_TOKEN_LIFETIME'].total_seconds()) + 60
+    cache.set(PREFIJO_USUARIO + str(usuario.pk), int(time.time()), timeout=vigencia)
+
+
 def acceso_revocado(token):
-    return bool(token.get('jti')) and cache.get(PREFIJO + str(token['jti'])) is not None
+    if token.get('jti') and cache.get(PREFIJO + str(token['jti'])) is not None:
+        return True
+    cierre = cache.get(PREFIJO_USUARIO + str(token.get('user_id')))
+    # iat tiene precisión de segundos: un token emitido en el mismo segundo del cierre también se rechaza
+    return cierre is not None and int(token.get('iat') or 0) <= cierre
 
 
 class JWTConRevocacion(JWTAuthentication):
