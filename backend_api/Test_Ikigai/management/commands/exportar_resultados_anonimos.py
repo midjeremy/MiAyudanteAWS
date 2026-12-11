@@ -42,7 +42,7 @@ def filas_anonimas(minimo=MINIMO_POR_MES, semilla=None):
             'profesion': round(float(r.puntaje_profesion), 1),
             'mision': round(float(r.puntaje_mision), 1),
             **{f'area_{clave}': valor for clave, valor in areas.items()},
-            'area_principal': max(CLAVES_CARRERA, key=lambda clave: areas[clave]),
+            'area_principal': max(CLAVES_CARRERA, key=areas.get),
         }
         por_mes[fila['mes']].append(fila)
 
