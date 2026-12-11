@@ -76,6 +76,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && !empty($preguntas)) {
 
         if (in_array($r['codigo'], [200, 201], true) && is_array($r['datos'])) {
             $resultado = $r['datos'];
+            if (($resultado['motivo_no_guardado'] ?? null) === 'consentimiento_requerido') {
+                // [LEY 21.719] La cuenta no aceptó la política vigente: se muestra, pero no se guarda
+                $_SESSION['consentimiento_pendiente'] = true;
+                $aviso = 'Este resultado no quedó guardado porque falta que aceptes la política de privacidad vigente.';
+            }
             unset($_SESSION['intento_test']);  // el próximo test es un intento nuevo
         } elseif ($r['codigo'] === 400) {
             $error = $r['datos']['error'] ?? 'Revisa tus respuestas.';
@@ -226,6 +231,11 @@ function porcentaje_texto($valor): string {
                                 <span><?= porcentaje_texto($area['porcentaje']) ?></span>
                             </div>
                             <small>Por ejemplo: <?= htmlspecialchars($area['ejemplos']) ?>.</small>
+                            <?php if (($area['clave'] ?? 'general') !== 'general'): ?>
+                                <a class="test-ver-carreras" href="../carreras.php?<?= http_build_query(['area' => $area['clave']]) ?>">
+                                    Ver carreras de <?= htmlspecialchars($area['nombre']) ?> →
+                                </a>
+                            <?php endif; ?>
                         </li>
                     <?php endforeach; ?>
                 </ol>
@@ -248,7 +258,9 @@ function porcentaje_texto($valor): string {
                 </details>
 
                 <div class="test-acciones">
-                    <a href="../carreras.php" class="test-btn test-btn-primario">Explorar carreras</a>
+                    <?php $area_principal = $areas_top[0]['clave'] ?? 'general'; ?>
+                    <a href="../carreras.php<?= $area_principal !== 'general' ? '?' . http_build_query(['area' => $area_principal]) : '' ?>"
+                       class="test-btn test-btn-primario">Explorar carreras afines</a>
                     <a href="#formulario-test" class="test-btn test-btn-secundario">
                         <?= $resultado !== null ? 'Responder de nuevo' : 'Hacer el test otra vez' ?>
                     </a>

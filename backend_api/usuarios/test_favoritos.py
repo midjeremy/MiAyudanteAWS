@@ -6,7 +6,8 @@ from rest_framework.test import APIClient
 
 from scraper.models import Carrera, Institucion, Jornada, OfertaAcademica, Sede
 
-from .models import Favorito
+from .models import Consentimiento, Favorito
+from .privacidad import VERSION_POLITICA
 
 LOGIN = '/api/v1/auth/login/'
 LOGOUT = '/api/v1/auth/logout/'
@@ -26,6 +27,8 @@ class FavoritosTests(TestCase):
         Usuario = get_user_model()
         self.ana = Usuario.objects.create_user(username='ana@correo.cl', email='ana@correo.cl', password=CLAVE)
         self.beto = Usuario.objects.create_user(username='beto@correo.cl', email='beto@correo.cl', password=CLAVE)
+        for usuario in (self.ana, self.beto):
+            Consentimiento.objects.create(usuario=usuario, version_politica=VERSION_POLITICA, declara_edad_minima=True)
         inacap = Institucion.objects.create(nombre='INACAP', codigo='INACAP')
         carrera = Carrera.objects.create(nombre_carrera='Ingeniería en Informática', institucion=inacap)
         jornada = Jornada.objects.create(tipo_jornada='Diurna')
@@ -111,3 +114,15 @@ class FavoritosTests(TestCase):
         self.cliente.post(FAVORITOS, {'oferta_ids': [self.oferta1.id, self.oferta2.id]}, format='json')
         self.oferta1.delete()
         self.assertEqual(self.ids(), {self.oferta2.id})
+
+    def test_sin_consentimiento_vigente_no_guarda_pero_puede_ver_y_quitar(self):
+        """Ley N.° 21.719: sin aceptar la política vigente no se guardan datos nuevos; sí se ejercen los derechos."""
+        Favorito.objects.create(usuario=self.ana, oferta=self.oferta1)
+        self.ana.consentimientos.all().delete()
+        self.iniciar_sesion(self.ana)
+        respuesta = self.cliente.post(FAVORITOS, {'oferta_id': self.oferta2.id}, format='json')
+        self.assertEqual(respuesta.status_code, 403)
+        self.assertEqual(respuesta.data['codigo'], 'consentimiento_requerido')
+        self.assertEqual(self.ids(), {self.oferta1.id})
+        self.assertEqual(self.cliente.delete(favorito(self.oferta1.id)).status_code, 204)
+        self.assertEqual(self.ids(), set())

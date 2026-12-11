@@ -72,10 +72,12 @@ $parametros = array_filter([
     'page_size'   => TAMANO_PAGINA,
 ], fn($valor) => $valor !== '');
 
+// Área de estudio: las mismas 8 áreas del test vocacional (el resultado del test enlaza aquí con ?area=)
 if ($area === 'diseno') {
-    $parametros['carrera'] = 'diseño';
-} elseif ($area === 'tecnologia') {
-    $parametros['excluir'] = 'diseño';
+    $area = 'arte';  // enlaces antiguos
+}
+if ($area !== '') {
+    $parametros['area'] = $area;
 }
 
 $endpoint = ($vista === 'carreras') ? '/api/v1/carreras/?' : '/api/v1/ofertas/?';
@@ -220,8 +222,9 @@ $url_comparar_sesion = 'comparar.php?' . http_build_query(['ids' => $_SESSION['c
                         <label for="filtro-area">Área de estudio</label>
                         <select id="filtro-area" name="area" onchange="this.form.submit()">
                             <option value="">Todas</option>
-                            <option value="tecnologia" <?= $area === 'tecnologia' ? 'selected' : '' ?>>Tecnología</option>
-                            <option value="diseno" <?= $area === 'diseno' ? 'selected' : '' ?>>Diseño</option>
+                            <?php foreach ($filtros['areas'] ?? [] as $opcion_area): ?>
+                                <option value="<?= htmlspecialchars($opcion_area['clave']) ?>" <?= $area === $opcion_area['clave'] ? 'selected' : '' ?>><?= htmlspecialchars($opcion_area['nombre']) ?></option>
+                            <?php endforeach; ?>
                         </select>
                     </div>
 

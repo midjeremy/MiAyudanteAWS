@@ -3,6 +3,7 @@
 // INICIAR SESIÓN Y DATOS DE LA PÁGINA
 // ==========================================
 session_start();
+require_once 'api.php';  // también lleva a aceptar la política si la cuenta no la ha aceptado (Ley 21.719)
 
 $funciones = [
     [
