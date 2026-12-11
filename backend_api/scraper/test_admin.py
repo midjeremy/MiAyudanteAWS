@@ -3,10 +3,9 @@ from django.contrib import admin
 from django.contrib.auth import get_user_model
 from django.test import TestCase
 
-from scraper.models import (
-    Carrera, HistorialChatRag, Institucion, LoteScrapingS3, OfertaAcademica, PreguntaIkigai,
-    RespuestaUsuario, ResultadoVocacional, Usuario,
-)
+from django.apps import apps
+
+from scraper.models import Carrera, Institucion, LoteScrapingS3, OfertaAcademica
 from Test_Ikigai.models import Pregunta, Resultado
 
 
@@ -16,9 +15,10 @@ class AdminModelosTests(TestCase):
         superusuario = get_user_model().objects.create_superuser('admin@test.cl', 'admin@test.cl', 'Clave-segura-123')
         self.cliente.force_login(superusuario)
 
-    def test_los_modelos_antiguos_no_aparecen(self):
-        for modelo in (Usuario, HistorialChatRag, PreguntaIkigai, RespuestaUsuario, ResultadoVocacional):
-            self.assertFalse(admin.site.is_registered(modelo), modelo.__name__)
+    def test_los_modelos_antiguos_ya_no_existen(self):
+        for nombre in ('Usuario', 'HistorialChatRag', 'PreguntaIkigai', 'RespuestaUsuario', 'ResultadoVocacional'):
+            with self.assertRaises(LookupError):
+                apps.get_model('scraper', nombre)
 
     def test_las_secciones_reales_siguen_disponibles(self):
         for modelo in (Carrera, OfertaAcademica, LoteScrapingS3, Pregunta, Resultado, get_user_model()):

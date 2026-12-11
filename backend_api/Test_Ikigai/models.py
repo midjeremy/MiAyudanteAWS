@@ -5,9 +5,7 @@ from django.db import models
 
 from .preguntas import AREAS, DIMENSIONES
 
-# Las tablas antiguas de scraper (PreguntaIkigai, RespuestaUsuario, ResultadoVocacional)
-# apuntan a scraper.Usuario, que no es el usuario real del login. Por eso el test usa
-# estos modelos, enlazados al usuario de django.contrib.auth.
+# El test se enlaza al usuario de django.contrib.auth (las tablas antiguas de scraper se eliminaron).
 OPCIONES_DIMENSION = [(clave, nombre) for clave, nombre, _ in DIMENSIONES]
 OPCIONES_AREA = [(clave, nombre) for clave, nombre, _ in AREAS]
 

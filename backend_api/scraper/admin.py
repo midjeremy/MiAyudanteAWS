@@ -9,10 +9,8 @@ admin.site.site_header = 'Mi Ayudante · Administración'
 admin.site.site_title = 'Mi Ayudante'
 admin.site.index_title = 'Catálogo, ETL, test vocacional y usuarios'
 
-# Los modelos antiguos de scraper (Usuario, PreguntaIkigai, RespuestaUsuario, ResultadoVocacional y
-# HistorialChatRag) no se registran: están vacíos y duplicaban secciones reales del admin.
-#   - Usuarios: "Autenticación y autorización" (usuario de Django, el que usa el login)
-#   - Preguntas y resultados del test: "Test vocacional Ikigai"
+# Usuarios: "Autenticación y autorización" (usuario de Django, el que usa el login).
+# Preguntas y resultados del test: "Test vocacional Ikigai".
 
 
 # --- Catálogo -----------------------------------------------------------------

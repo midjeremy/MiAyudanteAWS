@@ -64,7 +64,9 @@ class OfertaListView(OfertasBaseView, ListAPIView):
         if institucion := parametros.get('institucion'):
             consulta = consulta.filter(institucion__codigo__iexact=institucion)
         if sede := parametros.get('sede'):
-            ids_sede = [s.id for s in Sede.objects.only('id', 'nombre_sede') if clave_sede(s.nombre_sede) == clave_sede(sede)]
+            buscada = clave_sede(sede)
+            ids_sede = [id_sede for id_sede, nombre in Sede.objects.filter(ofertaacademica__isnull=False)
+                        .values_list('id', 'nombre_sede').distinct() if clave_sede(nombre) == buscada]
             consulta = consulta.filter(sede_id__in=ids_sede)
         if modalidad := parametros.get('modalidad'):
             consulta = consulta.filter(jornada__modalidad__iexact=modalidad)
@@ -93,9 +95,12 @@ class FiltrosView(APIView):
 
     @extend_schema(tags=['Catálogo'], summary='Opciones de los filtros del buscador', responses=FiltrosSerializer)
     def get(self, request):
+        # Una consulta por filtro (6 en total): solo las columnas necesarias, sin cargar objetos completos
         sedes = {}
-        for sede in Sede.objects.filter(ofertaacademica__isnull=False).distinct().order_by('nombre_sede'):
-            sedes.setdefault(clave_sede(sede.nombre_sede), sede.nombre_sede)
+        for nombre in (Sede.objects.filter(ofertaacademica__isnull=False)
+                       .values_list('nombre_sede', flat=True).distinct().order_by('nombre_sede')):
+            sedes.setdefault(clave_sede(nombre), nombre)
+        areas_con_oferta = set(OfertaAcademica.objects.values_list('carrera__area_estudio', flat=True).distinct())
 
         def distintos(consulta, campo):
             return sorted(valor for valor in consulta.values_list(campo, flat=True).distinct() if valor)
@@ -112,6 +117,6 @@ class FiltrosView(APIView):
             'areas': [
                 {'clave': clave, 'nombre': AREAS_ESTUDIO[clave]}
                 for clave in AREAS_ESTUDIO
-                if clave in set(OfertaAcademica.objects.values_list('carrera__area_estudio', flat=True).distinct())
+                if clave in areas_con_oferta
             ],
         })
