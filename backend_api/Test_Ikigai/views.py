@@ -9,6 +9,8 @@ from rest_framework.response import Response
 from rest_framework.throttling import ScopedRateThrottle
 from rest_framework.views import APIView
 
+from usuarios.permisos import CODIGO_SIN_CONSENTIMIENTO, consentimiento_vigente
+
 from .models import IntentoTest, Pregunta, Resultado
 from .preguntas import DIMENSIONES, ESCALA
 from .utils import RespuestasInvalidas, areas_ordenadas, calcular_resultado, normalizar_respuestas
@@ -22,12 +24,14 @@ ResultadoTest = inline_serializer('ResultadoTest', {
     })),
     'areas': serializers.ListField(child=serializers.DictField(), help_text='Áreas vocacionales de mayor a menor afinidad'),
     'guardado': serializers.BooleanField(help_text='true si se guardó en la cuenta (petición con JWT)'),
+    'motivo_no_guardado': serializers.CharField(allow_null=True, help_text=(
+        'consentimiento_requerido: la cuenta no aceptó la política vigente (Ley N.° 21.719), así que no se guardó')),
     'id': serializers.IntegerField(allow_null=True),
     'creado_en': serializers.DateTimeField(allow_null=True),
 })
 
 
-def respuesta_resultado(dimensiones, areas, resultado=None):
+def respuesta_resultado(dimensiones, areas, resultado=None, motivo_no_guardado=None):
     """Formato común del resultado, recién calculado o leído de la base."""
     return {
         'dimensiones': [
@@ -38,6 +42,7 @@ def respuesta_resultado(dimensiones, areas, resultado=None):
         'guardado': resultado is not None,
         'id': resultado.id if resultado else None,
         'creado_en': resultado.creado_en.isoformat() if resultado else None,
+        'motivo_no_guardado': motivo_no_guardado,
     }
 
 
@@ -123,7 +128,12 @@ class ResultadoIkigaiView(APIView):
         calculo = calcular_resultado(respuestas, preguntas)
         marcar_terminado(request.data.get('intento'))
         resultado = None
-        if request.user and request.user.is_authenticated:
+        motivo = None
+        con_sesion = bool(request.user and request.user.is_authenticated)
+        if con_sesion and not consentimiento_vigente(request.user):
+            # Ley N.° 21.719: sin el consentimiento vigente se entrega el resultado, pero no se guarda
+            motivo = CODIGO_SIN_CONSENTIMIENTO
+        elif con_sesion:
             dims = calculo['dimensiones']
             with transaction.atomic():
                 resultado = Resultado.objects.create(
@@ -137,7 +147,7 @@ class ResultadoIkigaiView(APIView):
                 )
 
         return Response(
-            respuesta_resultado(calculo['dimensiones'], calculo['areas'], resultado),
+            respuesta_resultado(calculo['dimensiones'], calculo['areas'], resultado, motivo),
             status=status.HTTP_201_CREATED if resultado else status.HTTP_200_OK,
         )
 

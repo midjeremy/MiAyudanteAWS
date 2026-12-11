@@ -7,6 +7,9 @@ from django.test import SimpleTestCase, TestCase
 from rest_framework.test import APIClient
 from rest_framework_simplejwt.tokens import RefreshToken
 
+from usuarios.models import Consentimiento
+from usuarios.privacidad import VERSION_POLITICA
+
 from .models import Pregunta, Resultado
 from .preguntas import AREAS, DIMENSIONES, ESCALA, GENERAL, PREGUNTAS
 from .utils import (
@@ -148,6 +151,8 @@ class ResultadoApiTests(TestCase):
         self.usuario = get_user_model().objects.create_user(
             username='ana@correo.cl', email='ana@correo.cl', password='Clave-Segura-2026'
         )
+        Consentimiento.objects.create(usuario=self.usuario, version_politica=VERSION_POLITICA,
+                                      declara_edad_minima=True)
 
     def autenticar(self):
         token = RefreshToken.for_user(self.usuario).access_token
@@ -160,6 +165,18 @@ class ResultadoApiTests(TestCase):
         self.assertFalse(datos['guardado'])
         self.assertIsNone(datos['id'])
         self.assertEqual([d['porcentaje'] for d in datos['dimensiones']], [100.0] * 4)
+        self.assertEqual(len(datos['areas']), 8)
+        self.assertEqual(Resultado.objects.count(), 0)
+
+    def test_sin_consentimiento_vigente_entrega_el_resultado_sin_guardarlo(self):
+        """Ley N.° 21.719: una cuenta que no aceptó la política vigente no guarda resultados."""
+        self.usuario.consentimientos.all().delete()
+        self.autenticar()
+        respuesta = self.cliente.post(RESULTADO_URL, {'respuestas': todas(4)}, format='json')
+        self.assertEqual(respuesta.status_code, 200)
+        datos = respuesta.json()
+        self.assertFalse(datos['guardado'])
+        self.assertEqual(datos['motivo_no_guardado'], 'consentimiento_requerido')
         self.assertEqual(len(datos['areas']), 8)
         self.assertEqual(Resultado.objects.count(), 0)
 

@@ -70,5 +70,31 @@ function api_con_sesion(string $metodo, string $ruta, ?array $datos = null): arr
             $resultado = api_solicitud($metodo, $ruta, $datos, $_SESSION['token_acceso']);
         }
     }
+    // [LEY 21.719] La cuenta no aceptó la versión vigente de la política: se le pedirá en la próxima página
+    if ($resultado['codigo'] === 403 && ($resultado['datos']['codigo'] ?? '') === 'consentimiento_requerido') {
+        $_SESSION['consentimiento_pendiente'] = true;
+    }
     return $resultado;
 }
+
+// [LEY 21.719] Mientras la cuenta no acepte la versión vigente de la política solo puede aceptarla, leerla,
+// ejercer sus derechos (perfil: ver, descargar, corregir o borrar sus datos) o cerrar sesión. El resto de
+// las páginas lleva a aceptar_politica.php. La API, por su parte, no guarda datos nuevos de esa cuenta.
+const PAGINAS_SIN_CONSENTIMIENTO = [
+    'aceptar_politica.php', 'privacidad.php', 'perfil.php', 'mis_datos.php', 'logout.php',
+    'login.php', 'verificar_2fa.php', 'registro.php', 'recuperar.php', 'chat.php',
+];
+
+function exigir_consentimiento(): void{
+    if (PHP_SAPI === 'cli' || session_status() !== PHP_SESSION_ACTIVE
+        || empty($_SESSION['consentimiento_pendiente']) || empty($_SESSION['usuario'])) {
+        return;
+    }
+    if (in_array(basename($_SERVER['SCRIPT_NAME'] ?? ''), PAGINAS_SIN_CONSENTIMIENTO, true)) {
+        return;
+    }
+    header('Location: /templates/aceptar_politica.php');
+    exit;
+}
+
+exigir_consentimiento();

@@ -143,7 +143,9 @@ FAVORITOS_POST = extend_schema(
         'oferta_ids': serializers.ListField(child=serializers.IntegerField(), required=False,
                                            help_text='Varias a la vez (máx. 100), p. ej. las guardadas antes de iniciar sesión'),
     }),
-    responses={201: ListaFavoritos, 400: Error, 404: Error},
+    responses={201: ListaFavoritos, 400: Error,
+               403: OpenApiResponse(Error, description='La cuenta no aceptó la política vigente (Ley N.° 21.719)'),
+               404: Error},
 )
 FAVORITO_DELETE = extend_schema(
     tags=[ETIQUETA_FAVORITOS], summary='Quitar una carrera guardada', operation_id='auth_favoritos_quitar',

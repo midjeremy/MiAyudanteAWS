@@ -251,6 +251,21 @@
     font-size: 13px;
 }
 
+/* Enlace del área a "Explorar carreras" filtrado por esa área */
+.test-ver-carreras {
+    display: inline-block;
+    margin-top: 4px;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--brand-purple);
+    text-decoration: none;
+}
+
+.test-ver-carreras:hover,
+.test-ver-carreras:focus-visible {
+    text-decoration: underline;
+}
+
 .test-barra-texto {
     display: flex;
     justify-content: space-between;

@@ -19,6 +19,7 @@ from Test_Ikigai.models import Resultado
 from . import doble_factor, documentacion as doc
 from .autenticacion import revocar_acceso
 from .models import Consentimiento, Favorito, SegundoFactor
+from .permisos import consentimiento_vigente, respuesta_sin_consentimiento
 from .privacidad import EDAD_MINIMA_CUENTA, VERSION_POLITICA
 
 Usuario = get_user_model()
@@ -42,11 +43,6 @@ def aceptado(valor):
 
 def doble_factor_activo(usuario):
     return SegundoFactor.objects.filter(usuario=usuario, activo=True).exists()
-
-
-def consentimiento_vigente(usuario):
-    """Ley 21.719: el consentimiento vale para la versión de la política que se aceptó."""
-    return usuario.consentimientos.filter(version_politica=VERSION_POLITICA).exists()
 
 
 class AuthThrottledView(APIView):
@@ -414,6 +410,8 @@ class FavoritosView(APIView):
     @doc.FAVORITOS_POST
     def post(self, request):
         """Guarda una o varias ofertas. Repetir una ya guardada no es un error (idempotente)."""
+        if not consentimiento_vigente(request.user):
+            return respuesta_sin_consentimiento()
         datos = request.data if isinstance(request.data, dict) else {}
         ids = datos.get('oferta_ids')
         if ids is None:
