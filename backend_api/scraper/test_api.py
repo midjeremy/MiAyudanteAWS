@@ -79,5 +79,16 @@ class ApiCatalogoTests(TestCase):
         self.assertEqual([i['clave'] for i in datos['instituciones']], ['duoc', 'inacap'])
         self.assertEqual(datos['modalidades'], ['Online', 'Presencial'])
 
+    def test_filtros_con_una_consulta_por_filtro(self):
+        """Antes las áreas repetían la misma consulta por cada una de las 8 claves."""
+        with self.assertNumQueries(6):
+            self.assertEqual(self.cliente.get('/api/v1/filtros/').status_code, 200)
+
+    def test_filtro_por_sede_agrupa_las_de_igual_nombre(self):
+        resultados = self.cliente.get('/api/v1/ofertas/?sede=maipu').data['results']
+        self.assertTrue(resultados)
+        self.assertEqual({o['sede'] for o in resultados}, {'Maipú'})
+        self.assertEqual({o['institucion_codigo'] for o in resultados}, {'INACAP', 'DUOC'})
+
     def test_catalogo_antiguo_sigue_disponible(self):
         self.assertEqual(len(self.cliente.get('/api/v1/catalogo/').json()), 3)
