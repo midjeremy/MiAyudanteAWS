@@ -1,0 +1,18 @@
+# Estado remoto de Terraform en S3 (a4 del checklist). Hoy el terraform.tfstate vive en el PC de quien aplicó la
+# infraestructura (ver TRASLADO.md): si ese PC se pierde, Terraform ya no sabe qué recursos maneja.
+#
+# Para activarlo (lo hace UNA vez quien tiene el tfstate actual):
+#   1. Crear a mano el bucket miayudante-tfstate-<ID de la cuenta>, privado y con versionamiento.
+#   2. Copiar este archivo como backend.tf y poner el ID de la cuenta en bucket.
+#   3. terraform init -migrate-state   (Terraform sube el estado local al bucket y pregunta antes de hacerlo)
+#   4. Borrar el terraform.tfstate local una vez comprobado que terraform plan no muestra cambios.
+# El CI no se ve afectado: valida con terraform init -backend=false.
+terraform {
+  backend "s3" {
+    bucket       = "miayudante-tfstate-ID_DE_LA_CUENTA"
+    key          = "produccion/terraform.tfstate"
+    region       = "us-east-1"
+    encrypt      = true
+    use_lockfile = true
+  }
+}

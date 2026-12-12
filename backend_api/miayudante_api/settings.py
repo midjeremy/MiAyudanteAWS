@@ -125,6 +125,10 @@ REST_FRAMEWORK = {
     'DEFAULT_SCHEMA_CLASS': 'drf_spectacular.openapi.AutoSchema',
 }
 
+# Admin de Django: con True, una cuenta de staff sin doble factor activo no puede entrar (usuarios/admin_seguridad.py).
+# Con False (por defecto) el admin pide el código solo a las cuentas que tienen el doble factor activo.
+ADMIN_EXIGIR_2FA = os.getenv('ADMIN_EXIGIR_2FA', 'False') == 'True'
+
 SPECTACULAR_SETTINGS = {
     'TITLE': 'API Mi Ayudante',
     'DESCRIPTION': 'Catálogo de carreras de INACAP y Duoc UC, autenticación JWT, test Ikigai y asistente.',
@@ -149,6 +153,9 @@ DATABASES = {
         'PASSWORD': os.getenv('DB_PASSWORD'),
         'HOST': os.getenv('DB_HOST'),
         'PORT': os.getenv('DB_PORT', '5432'),
+        # Conexión cifrada con RDS (Tabla 9): en producción el deploy fija DB_SSLMODE=require, así la conexión
+        # falla en vez de seguir sin cifrar. 'prefer' (por defecto) sirve para el PostgreSQL local y del CI.
+        'OPTIONS': {'sslmode': os.getenv('DB_SSLMODE', 'prefer')},
     }
 }
 

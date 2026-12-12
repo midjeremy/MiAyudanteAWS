@@ -1,6 +1,11 @@
 from django.contrib import admin
 
+from .admin_seguridad import LoginAdminSeguro
 from .models import Consentimiento, SegundoFactor
+
+# Login del admin con doble factor y límite de intentos (ISO 27002 A.5.15)
+admin.site.login_form = LoginAdminSeguro
+admin.site.login_template = 'admin/login_seguro.html'
 
 
 @admin.register(Consentimiento)
