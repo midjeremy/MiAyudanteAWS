@@ -1,20 +1,18 @@
-# Dependabot (a13 del checklist): abre un PR semanal cuando hay versiones nuevas de los paquetes de Python o de
-# las Actions fijadas por SHA. Las actualizaciones de seguridad llegan apenas se publica el aviso.
-# Después de fusionar un PR de pip hay que regenerar requirements-ci.lock (scripts/generar_lock_ci.py): el CI
-# falla con --verificar hasta entonces, así que el PR de Dependabot se completa en su misma rama.
+# Dependabot (a13 del checklist): solo actualizaciones de SEGURIDAD.
+# open-pull-requests-limit: 0 apaga los PR de versiones nuevas de rutina; los PR de seguridad no cuentan para
+# ese límite y se abren apenas se publica un aviso, siempre que «Dependabot security updates» esté activado en
+# Settings > Code security. El job pip-audit del CI revisa además cada PR contra los avisos conocidos.
+# Un PR de pip no trae requirements-ci.lock regenerado: hay que correr scripts/generar_lock_ci.py en su misma
+# rama (el CI falla con --verificar hasta entonces).
 version: 2
 updates:
   - package-ecosystem: pip
     directory: /
     schedule:
       interval: weekly
-      day: monday
-    open-pull-requests-limit: 5
-    groups:
-      parches:
-        update-types: [patch]
+    open-pull-requests-limit: 0
   - package-ecosystem: github-actions
     directory: /
     schedule:
       interval: monthly
-    open-pull-requests-limit: 3
+    open-pull-requests-limit: 0
