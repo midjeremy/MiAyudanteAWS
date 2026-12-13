@@ -2,7 +2,7 @@ asgiref==3.12.1
 attrs==26.1.0
 boto3==1.43.118
 botocore==1.43.118
-certifi==2026.10.19
+certifi==2026.11.20
 cffi==2.1.1
 charset-normalizer==3.5.2
 Django==6.1.4
