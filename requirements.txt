@@ -14,7 +14,7 @@ drf-spectacular==0.30.0
 gunicorn==26.2.0
 h11==0.16.0
 idna==3.20
-inflection==0.5.1
+inflection==0.6.1
 jmespath==1.1.0
 jsonschema==4.26.0
 jsonschema-specifications==2025.9.1
