@@ -2,11 +2,13 @@ resource "aws_security_group" "sg_web" {
   name        = "miayudante-web-sg"
   description = "Trafico web y SSH"
 
+  # SSH: lo usan el deploy (GitHub Actions, IP variable) y el equipo. Solo entra con la llave vockey, nunca con
+  # contraseña. Para cerrarlo a redes conocidas, ver var.ssh_cidrs y SEGURIDAD.md.
   ingress {
     from_port   = 22
     to_port     = 22
     protocol    = "tcp"
-    cidr_blocks = ["0.0.0.0/0"]
+    cidr_blocks = var.ssh_cidrs
   }
 
   ingress {
@@ -53,6 +55,16 @@ resource "aws_instance" "web_server" {
   root_block_device {
     volume_size = 30
     volume_type = "gp3"
+    # El disco actual se creó sin cifrar: poner encrypted = true aquí reemplazaría la instancia. Los discos nuevos
+    # (una EC2 recreada o lanzada desde una AMI) quedan cifrados por aws_ebs_encryption_by_default (seguridad.tf).
+  }
+
+  # IMDSv2 obligatorio: el servicio de metadatos (credenciales del rol LabInstanceProfile) solo responde con un
+  # token de sesión, lo que corta el robo de credenciales por SSRF. boto3 y respaldo_ami ya usan IMDSv2.
+  metadata_options {
+    http_endpoint               = "enabled"
+    http_tokens                 = "required"
+    http_put_response_hop_limit = 1
   }
 
   user_data = <<-EOF
@@ -107,9 +119,13 @@ resource "aws_db_instance" "postgres_db" {
   db_name                 = "miayudantedb"
   username                = "postgres"
   password                = var.db_password
-  skip_final_snapshot     = true
-  publicly_accessible     = false
-  vpc_security_group_ids  = [aws_security_group.sg_db.id]
+  # Un terraform destroy o un reemplazo no borran la base sin aviso: hay que desactivar primero
+  # deletion_protection, y queda un snapshot final con todos los datos.
+  deletion_protection       = var.proteger_base
+  skip_final_snapshot       = false
+  final_snapshot_identifier = "miayudante-db-final"
+  publicly_accessible       = false
+  vpc_security_group_ids    = [aws_security_group.sg_db.id]
 }
 
 data "aws_caller_identity" "current" {}

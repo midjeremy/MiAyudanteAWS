@@ -38,11 +38,13 @@ jobs:
           SMTP_HOST: ${{ vars.SMTP_HOST }}
           # Solo para emergencias: «true» despliega sin el snapshot previo de RDS (queda registrado en el log)
           OMITIR_RESPALDO_PREVIO: ${{ vars.OMITIR_RESPALDO_PREVIO }}
+          # Opcional: «true» crea además una AMI de la EC2 antes de desplegar (para cambios mayores del servidor)
+          AMI_PREVIA: ${{ vars.AMI_PREVIA }}
         with:
           host: ${{ secrets.EC2_HOST }}
           username: ubuntu
           key: ${{ secrets.EC2_SSH_KEY }}
-          envs: DOMINIO,SMTP_USUARIO,SMTP_CLAVE,SMTP_HOST,OMITIR_RESPALDO_PREVIO
+          envs: DOMINIO,SMTP_USUARIO,SMTP_CLAVE,SMTP_HOST,OMITIR_RESPALDO_PREVIO,AMI_PREVIA
           script: |
             set -e
 
@@ -52,6 +54,8 @@ jobs:
             fi
 
             cd /home/ubuntu/MiAyudanteAWS
+            # Commit que está en producción antes de este despliegue: a él se vuelve si la prueba de humo falla
+            PREVIO=$(git rev-parse HEAD 2>/dev/null || true)
             git fetch origin main
             git checkout -f -B main origin/main
 
@@ -71,6 +75,8 @@ jobs:
             # caducan a las pocas horas y, si están en el .env, boto3 las prefiere al rol y el ETL deja de subir a S3
             fijar_env AWS_USAR_ROL_INSTANCIA True
             for CLAVE in AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY AWS_SESSION_TOKEN; do quitar_env "$CLAVE"; done
+            # La conexión a RDS va cifrada (TLS): PostgreSQL rechaza la conexión si el servidor no ofrece SSL
+            fijar_env DB_SSLMODE require
             # Correo saliente: solo si los dos secretos existen en GitHub (si no, el .env queda como está)
             if [ -n "${SMTP_USUARIO:-}" ] && [ -n "${SMTP_CLAVE:-}" ]; then
               fijar_env SMTP_HOST "${SMTP_HOST:-smtp.gmail.com}"
@@ -93,11 +99,16 @@ jobs:
             else
               (cd backend_api && /home/ubuntu/MiAyudanteAWS/venv/bin/python manage.py respaldo_previo_despliegue)
             fi
+            # Imagen completa del servidor (opcional, variable AMI_PREVIA=true): sin reiniciar la EC2
+            if [ "${AMI_PREVIA:-}" = "true" ]; then
+              (cd backend_api && /home/ubuntu/MiAyudanteAWS/venv/bin/python manage.py respaldo_ami)
+            fi
 
             # Actualizar configuración de Gunicorn, Nginx y cron
             sudo cp infraestructura_aws/servidor/gunicorn.service /etc/systemd/system/gunicorn.service
             # La versión HTTP queda puesta hasta comprobar el certificado (sección HTTPS más abajo)
             sudo install -m 644 infraestructura_aws/servidor/nginx-miayudante-app.conf /etc/nginx/snippets/miayudante-app.conf
+            sudo install -m 644 infraestructura_aws/servidor/nginx-miayudante-cabeceras-http.conf /etc/nginx/snippets/miayudante-cabeceras.conf
             sudo cp infraestructura_aws/servidor/nginx-miayudante.conf /etc/nginx/sites-available/miayudante
             sudo install -m 644 infraestructura_aws/servidor/miayudante-scraper /etc/cron.d/miayudante-scraper
             sudo install -m 644 infraestructura_aws/servidor/miayudante-monitor /etc/cron.d/miayudante-monitor
@@ -142,9 +153,19 @@ jobs:
 
             # HTTPS con Let's Encrypt. El dominio se define en GitHub:
             # Settings > Secrets and variables > Actions > Variables > DOMINIO (ej. miayudante.cl)
-            # Sin DOMINIO, o si el certificado falla, el sitio sigue funcionando por HTTP.
+            # Sin DOMINIO el sitio funciona por HTTP. Con DOMINIO, si certbot falla pero ya hay un certificado
+            # vigente se sigue usando ese (el sitio no vuelve a HTTP); si no hay ninguno, el despliegue termina en error.
             DOMINIO=$(printf '%s' "${DOMINIO:-}" | tr 'A-Z' 'a-z')
             RAIZ=/home/ubuntu/MiAyudanteAWS
+            HTTPS_ACTIVO=false
+            poner_https() {
+              sed -e "s/__DOMINIOS__/$NOMBRES/" -e "s/__CERTIFICADO__/$DOMINIO/g" \
+                "$RAIZ/infraestructura_aws/servidor/nginx-miayudante-https.conf" \
+                | sudo tee /etc/nginx/sites-available/miayudante >/dev/null
+              sudo install -m 644 "$RAIZ/infraestructura_aws/servidor/nginx-miayudante-cabeceras-https.conf" \
+                /etc/nginx/snippets/miayudante-cabeceras.conf
+              HTTPS_ACTIVO=true
+            }
             if echo "$DOMINIO" | grep -Eq '^([a-z0-9-]+\.)+[a-z]{2,}$'; then
               command -v certbot >/dev/null || apt_con_reintentos install -y certbot
               sudo mkdir -p /var/www/certbot
@@ -172,12 +193,13 @@ jobs:
                    --cert-name "$DOMINIO" --expand --non-interactive --agree-tos \
                    --register-unsafely-without-email --keep-until-expiring \
                    --deploy-hook "systemctl reload nginx"; then
-                sed -e "s/__DOMINIOS__/$NOMBRES/" -e "s/__CERTIFICADO__/$DOMINIO/g" \
-                  "$RAIZ/infraestructura_aws/servidor/nginx-miayudante-https.conf" \
-                  | sudo tee /etc/nginx/sites-available/miayudante >/dev/null
+                poner_https
                 echo "HTTPS activo en: $NOMBRES"
+              elif sudo test -f "/etc/letsencrypt/live/$DOMINIO/fullchain.pem"; then
+                poner_https
+                echo "AVISO: certbot falló, pero se mantiene HTTPS con el certificado existente de $DOMINIO."
               else
-                echo "AVISO: no se pudo obtener el certificado; el sitio sigue en HTTP."
+                echo "ERROR: no se pudo obtener el certificado y no hay uno anterior."
                 echo "Revisa que el registro DNS A de $DOMINIO apunte a la IP elástica."
               fi
             else
@@ -189,3 +211,32 @@ jobs:
             sudo systemctl restart gunicorn
             sudo systemctl restart php8.5-fpm
             sudo systemctl restart nginx
+
+            # Prueba de humo (control de cambios, paso 6). Se copia fuera del repositorio porque la reversión
+            # cambia los archivos. Si falla, se vuelve al código del commit anterior; la base no se revierte
+            # (para eso está el snapshot previo de RDS, que se restaura a mano si una migración fue el problema).
+            cp "$RAIZ/infraestructura_aws/servidor/prueba_humo.sh" /tmp/miayudante_prueba_humo.sh
+            DOMINIO_HUMO=""
+            [ "$HTTPS_ACTIVO" = "true" ] && DOMINIO_HUMO="$DOMINIO"
+            if ! bash /tmp/miayudante_prueba_humo.sh "$DOMINIO_HUMO"; then
+              ACTUAL=$(git -C "$RAIZ" rev-parse HEAD)
+              if [ -n "$PREVIO" ] && [ "$PREVIO" != "$ACTUAL" ]; then
+                echo "ERROR: la prueba de humo falló; se vuelve al commit anterior $PREVIO"
+                cd "$RAIZ"
+                git checkout -f -B main "$PREVIO"
+                venv/bin/pip install -r requirements.txt
+                sudo cp infraestructura_aws/servidor/gunicorn.service /etc/systemd/system/gunicorn.service
+                sudo install -m 644 infraestructura_aws/servidor/nginx-miayudante-app.conf /etc/nginx/snippets/miayudante-app.conf
+                sudo systemctl daemon-reload
+                (cd backend_api && "$RAIZ/venv/bin/python" manage.py collectstatic --noinput)
+                sudo nginx -t
+                sudo systemctl restart gunicorn php8.5-fpm nginx
+                bash /tmp/miayudante_prueba_humo.sh "$DOMINIO_HUMO" || echo "ERROR: el commit anterior tampoco pasa la prueba de humo"
+              fi
+              exit 1
+            fi
+
+            if [ -n "$DOMINIO" ] && [ "$HTTPS_ACTIVO" != "true" ] && echo "$DOMINIO" | grep -Eq '^([a-z0-9-]+\.)+[a-z]{2,}$'; then
+              echo "ERROR: hay DOMINIO pero HTTPS no quedó activo (el sitio responde solo por HTTP)"
+              exit 1
+            fi
