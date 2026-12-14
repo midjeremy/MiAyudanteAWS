@@ -5,8 +5,19 @@ require_once 'api.php';
 require_once 'catalogo.php';
 require_once 'favoritos.php';
 
-if (!isset($_SESSION['comparar'])) {
+if (!isset($_SESSION['comparar']) || !is_array($_SESSION['comparar'])) {
     $_SESSION['comparar'] = [];
+}
+
+/**
+ * IDs de las ofertas en el comparador. comparar.php y detalle.php guardan cada ítem como
+ * ['id' => int, 'mencion' => string]; versiones anteriores guardaban solo el número.
+ */
+function ids_en_comparador(): array {
+    return array_map(
+        fn($item) => is_array($item) ? intval($item['id'] ?? 0) : intval(explode('::', (string) $item)[0]),
+        $_SESSION['comparar']
+    );
 }
 
 // Guardar o quitar de favoritos: POST con token CSRF (ver favoritos.php).
@@ -22,14 +33,14 @@ if (favoritos_procesar_post() || isset($_GET['toggle_fav'])) {
 // Lógica para comparar (permite comparaciones cruzadas e internas libremente hasta 2 ítems)
 if (isset($_GET['toggle_comp'])) {
     $id_comp = intval($_GET['toggle_comp']);
-    $index = array_search($id_comp, $_SESSION['comparar']);
+    $index = array_search($id_comp, ids_en_comparador(), true);
     
     if ($index !== false) {
         unset($_SESSION['comparar'][$index]);
         $_SESSION['comparar'] = array_values($_SESSION['comparar']);
     } else {
         if (count($_SESSION['comparar']) < 2) {
-            $_SESSION['comparar'][] = $id_comp;
+            $_SESSION['comparar'][] = ['id' => $id_comp, 'mencion' => ''];
         }
     }
     
@@ -118,7 +129,9 @@ function enlace_pagina(int $numero): string {
     return 'carreras.php?' . http_build_query(array_merge($_GET, ['page' => $numero]));
 }
 
-$url_comparar_sesion = 'comparar.php?' . http_build_query(['ids' => $_SESSION['comparar']]);
+// El comparador lee la selección (con su mención, si la hay) desde la sesión
+$url_comparar_sesion = 'comparar.php';
+$ids_comparando = ids_en_comparador();
 ?>
 
 <!DOCTYPE html>
@@ -281,7 +294,7 @@ $url_comparar_sesion = 'comparar.php?' . http_build_query(['ids' => $_SESSION['c
             <?php if ($total_resultados > 0): ?>
                 <?php foreach ($carreras as $carrera): ?>
                     <?php 
-                        $en_comparador = in_array($carrera['id'], $_SESSION['comparar']);
+                        $en_comparador = in_array(intval($carrera['id']), $ids_comparando, true);
 
                         // El corazón envía un POST a esta misma página, conservando los filtros actuales
                         $accion_fav = 'carreras.php' . (!empty($_GET) ? '?' . http_build_query($_GET) : '');

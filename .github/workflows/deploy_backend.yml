@@ -146,6 +146,12 @@ jobs:
             # Aplicar parches de PHP 8.5 (PHP2Shell: mínimo 8.5.12)
             apt_con_reintentos update -y
             apt_con_reintentos install --only-upgrade -y php8.5 php8.5-fpm php8.5-cli php8.5-pgsql php8.5-curl
+            # mbstring: comparar.php y detalle.php usan mb_strtolower() para las menciones (sin ella, error 500)
+            apt_con_reintentos install -y php8.5-mbstring
+            if ! php8.5 -r 'exit(function_exists("mb_strtolower") ? 0 : 1);'; then
+              echo "ERROR: falta la extensión mbstring de PHP, despliegue cancelado"
+              exit 1
+            fi
             if ! php8.5 -r 'exit(version_compare(PHP_VERSION, "8.5.12", ">=") ? 0 : 1);'; then
               echo "ERROR: PHP anterior a 8.5.12, despliegue cancelado"
               exit 1

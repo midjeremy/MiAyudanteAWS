@@ -78,7 +78,7 @@ resource "aws_instance" "web_server" {
               dpkg -i /tmp/debsuryorg-archive-keyring.deb
               echo "deb [signed-by=/usr/share/keyrings/debsuryorg-archive-keyring.gpg] https://packages.sury.org/php/ $(lsb_release -sc) main" > /etc/apt/sources.list.d/php.list
               apt-get update -y
-              apt-get install -y php8.5 php8.5-fpm php8.5-cli php8.5-pgsql php8.5-curl
+              apt-get install -y php8.5 php8.5-fpm php8.5-cli php8.5-pgsql php8.5-curl php8.5-mbstring
 
               # Chrome para web scraping
               wget https://dl.google.com/linux/direct/google-chrome-stable_current_amd64.deb

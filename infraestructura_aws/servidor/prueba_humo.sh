@@ -40,6 +40,24 @@ revisar() {
     ok "$nombre"
 }
 
+# Comparador: agregar una oferta guarda la sesión y redirige (302); luego la página carga con esa sesión.
+# Detecta, por ejemplo, una extensión de PHP que falte (mbstring) y deje el comparador en error 500.
+revisar_comparador() {
+    local base="$1"
+    shift
+    local galleta
+    galleta=$(mktemp)
+    local codigo_agregar codigo_ver
+    codigo_agregar=$(curl -sS -m 20 -o /dev/null -w '%{http_code}' -c "$galleta" -b "$galleta" "$@" "$base/templates/comparar.php?agregar=1")
+    codigo_ver=$(curl -sS -m 20 -o /dev/null -w '%{http_code}' -c "$galleta" -b "$galleta" "$@" "$base/templates/comparar.php")
+    rm -f "$galleta"
+    if [ "$codigo_agregar" = "302" ] && [ "$codigo_ver" = "200" ]; then
+        ok "Comparador (agregar y ver)"
+    else
+        falla "Comparador: agregar respondió $codigo_agregar y ver respondió $codigo_ver (se esperaba 302 y 200)"
+    fi
+}
+
 echo "Prueba de humo del despliegue"
 if esperar_django; then
     ok "Django /health/deep (Gunicorn y PostgreSQL)"
@@ -53,6 +71,7 @@ if [ -n "$DOMINIO" ]; then
     revisar "Inicio (PHP)" "$BASE/templates/index.php" "Mi Ayudante" "${RESOLVER[@]}"
     revisar "Buscador de carreras (PHP + API)" "$BASE/templates/carreras.php" "encontradas" "${RESOLVER[@]}"
     revisar "API de filtros" "$BASE/api/v1/filtros/" "instituciones" "${RESOLVER[@]}"
+    revisar_comparador "$BASE" "${RESOLVER[@]}"
     CABECERAS=$(curl -sS -m 20 -o /dev/null -D - "${RESOLVER[@]}" "$BASE/templates/index.php" | tr -d '\r')
     if printf '%s' "$CABECERAS" | grep -qi '^strict-transport-security:'; then ok "Cabecera HSTS"; else falla "Falta la cabecera HSTS"; fi
     if printf '%s' "$CABECERAS" | grep -qi '^content-security-policy:'; then ok "Cabecera CSP"; else falla "Falta la cabecera CSP"; fi
@@ -63,6 +82,7 @@ else
     revisar "Inicio (PHP)" "$BASE/templates/index.php" "Mi Ayudante"
     revisar "Buscador de carreras (PHP + API)" "$BASE/templates/carreras.php" "encontradas"
     revisar "API de filtros" "$BASE/api/v1/filtros/" "instituciones"
+    revisar_comparador "$BASE"
 fi
 
 if [ "$FALLOS" -gt 0 ]; then
