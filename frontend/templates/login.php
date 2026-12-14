@@ -118,7 +118,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
                         <div class="input-with-icon">
                             <span class="input-icon">🔒</span>
                             <input type="password" id="password" name="password" placeholder="Ingresa tu contraseña" autocomplete="new-password" required>
-                            <span class="toggle-password">👁️</span>
+                            <span class="toggle-password" role="button" tabindex="0" aria-label="Mostrar contraseña" title="Mostrar contraseña">👁️</span>
                         </div>
                     </div>
 
@@ -136,5 +136,6 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
         </div>
     </div>
 
+    <script src="/static/js/showpass.js"></script>
 </body>
 </html>
