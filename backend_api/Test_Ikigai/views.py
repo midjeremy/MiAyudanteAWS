@@ -13,7 +13,7 @@ from usuarios.permisos import CODIGO_SIN_CONSENTIMIENTO, consentimiento_vigente
 
 from .models import IntentoTest, Pregunta, Resultado
 from .preguntas import DIMENSIONES, ESCALA
-from .utils import RespuestasInvalidas, areas_ordenadas, calcular_resultado, normalizar_respuestas
+from .utils import RespuestasInvalidas, areas_ordenadas, calcular_resultado, desempate_por_area, normalizar_respuestas
 
 ETIQUETA = 'Test Ikigai'
 ErrorTest = inline_serializer('ErrorTest', {'error': serializers.CharField()})
@@ -22,7 +22,11 @@ ResultadoTest = inline_serializer('ResultadoTest', {
         'clave': serializers.CharField(), 'nombre': serializers.CharField(), 'descripcion': serializers.CharField(),
         'porcentaje': serializers.FloatField(help_text='0 a 100'),
     })),
-    'areas': serializers.ListField(child=serializers.DictField(), help_text='Áreas vocacionales de mayor a menor afinidad'),
+    'areas': serializers.ListField(child=inline_serializer('AreaResultado', {
+        'clave': serializers.CharField(), 'nombre': serializers.CharField(), 'ejemplos': serializers.CharField(),
+        'porcentaje': serializers.FloatField(help_text='Puntaje propio del área, 0 a 100'),
+        'reparto': serializers.FloatField(help_text='Parte del 100 % entre todas las áreas; suman 100'),
+    }), help_text='Áreas vocacionales de mayor a menor afinidad'),
     'guardado': serializers.BooleanField(help_text='true si se guardó en la cuenta (petición con JWT)'),
     'motivo_no_guardado': serializers.CharField(allow_null=True, help_text=(
         'consentimiento_requerido: la cuenta no aceptó la política vigente (Ley N.° 21.719), así que no se guardó')),
@@ -31,14 +35,15 @@ ResultadoTest = inline_serializer('ResultadoTest', {
 })
 
 
-def respuesta_resultado(dimensiones, areas, resultado=None, motivo_no_guardado=None):
+def respuesta_resultado(dimensiones, areas, respuestas, preguntas, resultado=None, motivo_no_guardado=None):
     """Formato común del resultado, recién calculado o leído de la base."""
     return {
         'dimensiones': [
             {'clave': clave, 'nombre': nombre, 'descripcion': descripcion, 'porcentaje': float(dimensiones[clave])}
             for clave, nombre, descripcion in DIMENSIONES
         ],
-        'areas': areas_ordenadas({clave: float(valor) for clave, valor in areas.items()}),
+        'areas': areas_ordenadas({clave: float(valor) for clave, valor in areas.items()},
+                                 desempate_por_area(respuestas, preguntas, dimensiones)),
         'guardado': resultado is not None,
         'id': resultado.id if resultado else None,
         'creado_en': resultado.creado_en.isoformat() if resultado else None,
@@ -147,7 +152,7 @@ class ResultadoIkigaiView(APIView):
                 )
 
         return Response(
-            respuesta_resultado(calculo['dimensiones'], calculo['areas'], resultado, motivo),
+            respuesta_resultado(calculo['dimensiones'], calculo['areas'], respuestas, preguntas, resultado, motivo),
             status=status.HTTP_201_CREATED if resultado else status.HTTP_200_OK,
         )
 
@@ -165,4 +170,6 @@ class ResultadoIkigaiView(APIView):
             'profesion': resultado.puntaje_profesion,
             'mision': resultado.puntaje_mision,
         }
-        return Response(respuesta_resultado(dimensiones, resultado.puntajes_area, resultado))
+        respuestas = {int(numero): valor for numero, valor in resultado.respuestas.items()}
+        return Response(respuesta_resultado(
+            dimensiones, resultado.puntajes_area, respuestas, Pregunta.objects.all(), resultado))

@@ -110,6 +110,11 @@ function fecha_resultado(?string $iso): string {
 function porcentaje_texto($valor): string {
     return number_format((float) $valor, 0, ',', '.') . ' %';
 }
+
+// Las áreas se reparten el 100 %: llevan un decimal para que se note la diferencia entre áreas cercanas
+function reparto_texto($valor): string {
+    return number_format((float) $valor, 1, ',', '.') . ' %';
+}
 ?>
 <!DOCTYPE html>
 <html lang="es">
@@ -194,6 +199,8 @@ function porcentaje_texto($valor): string {
         $mostrar = $resultado ?? $resultado_anterior;
         if ($mostrar !== null):
             $areas_top = array_slice($mostrar['areas'] ?? [], 0, 3);
+            // Las barras de las áreas se dibujan en relación con la primera, que ocupa todo el ancho
+            $reparto_mayor = (float) ($areas_top[0]['reparto'] ?? 0);
         ?>
             <!-- RESULTADO -->
             <section class="test-tarjeta test-resultado" id="resultado" aria-labelledby="titulo-resultado">
@@ -225,12 +232,16 @@ function porcentaje_texto($valor): string {
                 </ul>
 
                 <h3>Áreas con mayor coincidencia</h3>
+                <p class="test-nota">
+                    El 100 % se reparte entre las <?= count($mostrar['areas'] ?? []) ?> áreas según tus respuestas.
+                    Dos áreas solo comparten porcentaje si respondiste prácticamente igual en ambas.
+                </p>
                 <ol class="test-areas-top">
                     <?php foreach ($areas_top as $area): ?>
                         <li>
                             <div class="test-barra-texto">
                                 <strong><?= htmlspecialchars($area['nombre']) ?></strong>
-                                <span><?= porcentaje_texto($area['porcentaje']) ?></span>
+                                <span><?= reparto_texto($area['reparto']) ?></span>
                             </div>
                             <small>Por ejemplo: <?= htmlspecialchars($area['ejemplos']) ?>.</small>
                             <?php if (($area['clave'] ?? 'general') !== 'general'): ?>
@@ -249,10 +260,10 @@ function porcentaje_texto($valor): string {
                             <li>
                                 <div class="test-barra-texto">
                                     <span><?= htmlspecialchars($area['nombre']) ?></span>
-                                    <span><?= porcentaje_texto($area['porcentaje']) ?></span>
+                                    <span><?= reparto_texto($area['reparto']) ?></span>
                                 </div>
                                 <div class="test-barra test-barra-fina" aria-hidden="true">
-                                    <span style="width: <?= max(0, min(100, (float) $area['porcentaje'])) ?>%"></span>
+                                    <span style="width: <?= $reparto_mayor > 0 ? round($area['reparto'] / $reparto_mayor * 100, 1) : 0 ?>%"></span>
                                 </div>
                             </li>
                         <?php endforeach; ?>

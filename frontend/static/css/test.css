@@ -229,6 +229,10 @@
     margin: 22px 0 12px;
 }
 
+.test-resultado h3 + .test-nota {
+    margin-bottom: 14px;
+}
+
 .test-barras,
 .test-areas-top {
     display: flex;

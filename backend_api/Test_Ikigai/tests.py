@@ -16,8 +16,10 @@ from .utils import (
     RespuestasInvalidas,
     areas_ordenadas,
     calcular_resultado,
+    desempate_por_area,
     normalizar_respuestas,
     porcentaje_likert,
+    repartir_areas,
 )
 
 PREGUNTAS_URL = '/api/v1/ikigai/preguntas/'
@@ -96,6 +98,38 @@ class CalculoTests(SimpleTestCase):
         orden = areas_ordenadas({'tecnologia': 50.0, 'salud': 75.0, 'economia': 50.0})
         self.assertEqual([a['clave'] for a in orden], ['salud', 'tecnologia', 'economia'])
         self.assertEqual(orden[0]['nombre'], 'Salud')
+
+    def test_el_reparto_suma_100_y_respeta_el_orden(self):
+        puntajes = {'tecnologia': 93.75, 'salud': 87.5, 'educacion': 43.75, 'economia': 31.25,
+                    'arte': 25.0, 'naturaleza': 18.75, 'industria': 12.5, 'turismo': 0.0}
+        reparto = repartir_areas(puntajes)
+        self.assertAlmostEqual(sum(reparto.values()), 100)
+        self.assertEqual(reparto['turismo'], 0.0)
+        # Puntajes distintos dan porcentajes distintos, en el mismo orden
+        valores = [reparto[clave] for clave in puntajes]
+        self.assertEqual(valores, sorted(set(valores), reverse=True))
+
+    def test_areas_con_el_mismo_puntaje_se_separan_por_la_dimension_mas_alta(self):
+        respuestas = {n: 3 for n in NUMEROS}
+        respuestas.update({9: 5, 10: 5})  # Pasión es la dimensión más alta
+        numero = {(p.dimension, p.area): p.numero for p in preguntas_en_memoria()}
+        # Mismo puntaje total, pero economía marcó 5 en Pasión e industria en Misión
+        respuestas[numero['pasion', 'economia']] = 5
+        respuestas[numero['mision', 'industria']] = 5
+        calculo = calcular_resultado(respuestas, preguntas_en_memoria())
+        self.assertEqual(calculo['areas']['economia'], calculo['areas']['industria'])
+        areas = areas_ordenadas(calculo['areas'],
+                                desempate_por_area(respuestas, preguntas_en_memoria(), calculo['dimensiones']))
+        self.assertEqual([a['clave'] for a in areas[:2]], ['economia', 'industria'])
+        self.assertGreater(areas[0]['reparto'], areas[1]['reparto'])
+        self.assertGreater(areas[1]['reparto'], areas[2]['reparto'])
+        self.assertAlmostEqual(sum(a['reparto'] for a in areas), 100)
+
+    def test_respuestas_iguales_en_todo_comparten_el_porcentaje(self):
+        areas = [clave for clave, _, _ in AREAS if clave != GENERAL]
+        self.assertEqual(set(repartir_areas({c: 100.0 for c in areas}).values()), {12.5})
+        self.assertEqual(set(repartir_areas({c: 0.0 for c in areas}).values()), {0.0})
+        self.assertEqual(repartir_areas({}), {})
 
     def test_valida_que_esten_todas_las_respuestas(self):
         respuestas = todas(3)
@@ -220,3 +254,10 @@ class ResultadoApiTests(TestCase):
         datos = respuesta.json()
         self.assertTrue(datos['guardado'])
         self.assertEqual([d['porcentaje'] for d in datos['dimensiones']], [75.0] * 4)
+
+    def test_el_resultado_guardado_muestra_el_mismo_reparto_que_al_calcularlo(self):
+        self.autenticar()
+        respuestas = {str(n): n % 5 + 1 for n in NUMEROS}
+        calculado = self.cliente.post(RESULTADO_URL, {'respuestas': respuestas}, format='json').json()
+        self.assertAlmostEqual(sum(a['reparto'] for a in calculado['areas']), 100)
+        self.assertEqual(self.cliente.get(RESULTADO_URL).json()['areas'], calculado['areas'])
