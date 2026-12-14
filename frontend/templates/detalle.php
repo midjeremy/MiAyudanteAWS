@@ -29,11 +29,16 @@ if (($usuario && favoritos_procesar_post()) || isset($_GET['toggle_fav'])) {
     exit;
 }
 
-$respuesta = api_get('/api/v1/ofertas/' . $oferta_id . '/');
+$resultado = api_solicitud('GET', '/api/v1/ofertas/' . $oferta_id . '/');
+$respuesta = $resultado['codigo'] === 200 ? $resultado['datos'] : null;
 $detalle = null;
 $error_api = '';
 
-if ($respuesta === null || empty($respuesta['id'])) {
+if ($resultado['codigo'] === 404) {
+    // La oferta no existe o la institución dejó de publicarla
+    http_response_code(404);
+    $error_api = 'Esta carrera no existe o ya no está disponible.';
+} elseif ($respuesta === null || empty($respuesta['id'])) {
     $error_api = 'No se pudo cargar el detalle de la carrera. Verifica tu conexión o inténtalo más tarde.';
 } else {
     $detalle = oferta_a_detalle($respuesta);
