@@ -71,5 +71,11 @@ $avatar = !empty($usuario['avatar']) ? $usuario['avatar'] : '/static/img/gato-av
         </div>
     </main>
 
+    <!-- FOOTER -->
+    <footer class="footer">
+        <p>© <?= date("Y") ?> Mi Ayudante</p>
+        <p>Plataforma de orientación para estudiantes</p>
+    </footer>
+    
 </body>
 </html>
