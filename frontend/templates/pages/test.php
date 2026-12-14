@@ -128,7 +128,9 @@ function porcentaje_texto($valor): string {
         <div class="nav-brand">
             <span class="nav-logo-icon">🎓</span>
             <div class="nav-logo-text">
-                <strong>Mi Ayudante</strong>
+                <a href="../index.php">
+                    <strong style="color: #000000;">Mi Ayudante</strong>
+                </a>
                 <span>Tu futuro, nuestra guía</span>
             </div>
         </div>
@@ -139,10 +141,10 @@ function porcentaje_texto($valor): string {
             <li><a href="test.php" class="active" aria-current="page">Test vocacional</a></li>
         </ul>
         <div class="nav-actions">
-            <a href="../guardados.php" class="btn-action-saved" title="Guardados">
-                <span>❤️</span> Guardados
-            </a>
             <?php if ($usuario): ?>
+                <a href="../guardados.php" class="btn-action-saved" title="Guardados">
+                    <span>❤️</span> Guardados
+                </a>
                 <details class="user-menu-container">
                     <summary class="user-menu-btn" title="Perfil">
                         <img src="<?= htmlspecialchars($avatar) ?>" alt="Perfil" class="user-avatar-img">
@@ -333,5 +335,11 @@ function porcentaje_texto($valor): string {
 
     </main>
 
+    <!-- FOOTER -->
+    <footer class="footer">
+        <p>© <?= date("Y") ?> Mi Ayudante</p>
+        <p>Plataforma de orientación para estudiantes</p>
+    </footer>
+    
 </body>
 </html>

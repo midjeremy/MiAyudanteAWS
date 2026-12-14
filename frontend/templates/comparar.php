@@ -629,6 +629,12 @@ $carrera2 = $carreras_seleccionadas[1] ?? null;
         </div>
     </main>
 
+    <!-- FOOTER -->
+    <footer class="footer">
+        <p>© <?= date("Y") ?> Mi Ayudante</p>
+        <p>Plataforma de orientación para estudiantes</p>
+    </footer>
+
     <!-- ASISTENTE DE IA FLOTANTE -->
     <details id="ai-assistant-wrapper">
         <summary id="ai-toggle-btn">
