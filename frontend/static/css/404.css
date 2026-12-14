@@ -1,0 +1,58 @@
+/* Página de error (404.php) */
+.pagina-error {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 60px 24px;
+    text-align: center;
+}
+
+.pagina-error-icono {
+    font-size: 64px;
+    line-height: 1;
+    margin-bottom: 20px;
+}
+
+.pagina-error h1 {
+    font-size: 30px;
+    margin-bottom: 10px;
+}
+
+.pagina-error p:not(.pagina-error-icono) {
+    color: var(--text-gray);
+    font-size: 16px;
+    line-height: 1.5;
+}
+
+.pagina-error-acciones {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 12px;
+    margin-top: 28px;
+}
+
+.pagina-error-boton {
+    padding: 12px 22px;
+    border: 1px solid var(--brand-purple);
+    border-radius: 10px;
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--brand-purple);
+    background-color: var(--white);
+}
+
+.pagina-error-boton:hover {
+    background-color: var(--brand-purple-light);
+}
+
+.pagina-error-boton.principal {
+    color: var(--white);
+    background-color: var(--brand-purple);
+}
+
+.pagina-error-boton.principal:hover {
+    background-color: var(--brand-purple-hover);
+}
