@@ -1,0 +1,5 @@
+# Copiar como terraform.tfvars (ignorado por git). Solo valores que no son secretos:
+# db_password se pasa con -var "db_password=..." al ejecutar plan o apply.
+correo_alertas          = "alertas@mi-ayudante.cl"
+presupuesto_mensual_usd = 50
+# activar_cloudtrail = true   # el Learner Lab lo bloquea (política de la organización); solo en una cuenta real
