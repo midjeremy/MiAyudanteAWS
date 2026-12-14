@@ -6,7 +6,7 @@ from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from scraper.api import OfertaListView, PaginacionCatalogo
+from scraper.api import INACAP_PRIMERO, OfertaListView, PaginacionCatalogo
 from scraper.api_mallas import mallas_digitales, ruta_malla_pdf, ruta_malla_pdf_mencion
 from scraper.catalogos import AREAS_ESTUDIO
 from scraper.documentacion import FILTROS_CATALOGO, CarreraDetalleSerializer, CarreraPaginadaSerializer
@@ -127,7 +127,7 @@ class CarreraListView(APIView):
             Carrera.objects.filter(id__in=ofertas.order_by().values('carrera_id'))
             .select_related('institucion')
             .prefetch_related('menciones')
-            .order_by('institucion__codigo', 'nombre_carrera', 'id')
+            .order_by(INACAP_PRIMERO, 'institucion__codigo', 'nombre_carrera', 'id')
         )
         paginador = PaginacionCatalogo()
         pagina = paginador.paginate_queryset(carreras, request, view=self)

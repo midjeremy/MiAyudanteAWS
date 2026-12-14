@@ -1,5 +1,5 @@
 """API REST del catálogo para la capa BFF en PHP: filtra y pagina en el servidor."""
-from django.db.models import Q
+from django.db.models import Case, IntegerField, Q, When
 from drf_spectacular.utils import extend_schema, extend_schema_view
 from rest_framework.generics import ListAPIView, RetrieveAPIView
 from rest_framework.pagination import PageNumberPagination
@@ -13,6 +13,9 @@ from scraper.models import Institucion, Jornada, OfertaAcademica, Sede
 from scraper.serializers import OfertaSerializer
 
 MAXIMO_IDS = 50
+
+# Los listados muestran primero las carreras de INACAP y después el resto de las instituciones por código
+INACAP_PRIMERO = Case(When(institucion__codigo__iexact='INACAP', then=0), default=1, output_field=IntegerField())
 
 
 def clave_sede(nombre):
@@ -32,7 +35,8 @@ class OfertasBaseView:
     queryset = OfertaAcademica.objects.select_related('institucion', 'carrera', 'sede', 'jornada').prefetch_related(
         'carrera__menciones'
     ).order_by(
-        'institucion__codigo', 'carrera__nombre_carrera', 'sede__nombre_sede', 'jornada__tipo_jornada', 'id'
+        INACAP_PRIMERO, 'institucion__codigo', 'carrera__nombre_carrera', 'sede__nombre_sede',
+        'jornada__tipo_jornada', 'id',
     )
 
 
