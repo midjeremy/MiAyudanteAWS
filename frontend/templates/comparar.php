@@ -3,6 +3,15 @@
 session_start();
 require_once 'api.php';
 require_once 'catalogo.php';
+require_once 'favoritos.php';
+
+$usuario = isset($_SESSION["usuario"]) ? $_SESSION["usuario"] : null;
+$avatar = (!empty($usuario['avatar'])) ? $usuario['avatar'] : '/static/img/gato-avatar.png';
+
+if ($usuario && favoritos_procesar_post()) {
+    header("Location: comparar.php");
+    exit;
+}
 
 /**
  * Normaliza cualquier entrada de comparación (int, string o array)
@@ -325,22 +334,24 @@ $carrera2 = $carreras_seleccionadas[1] ?? null;
             <li><a href="pages/test.php">Test vocacional</a></li>
         </ul>
         <div class="nav-actions">
-            <a href="guardados.php" class="btn-action-saved" title="Guardados">
-                <span>❤️</span> Guardados
-            </a>
-            
-            <details class="user-menu-container">
-                <summary class="user-menu-btn" title="Perfil">
-                    <img src="../static/img/gato-avatar.png" alt="Perfil" class="user-avatar-img">
-                    <span class="dropdown-arrow">▼</span>
-                </summary>
-                
-                <div class="user-dropdown">
-                    <a href="perfil.php" class="dropdown-item">Perfil</a>
-                    <div class="dropdown-divider"></div>
-                    <a href="logout.php" class="dropdown-item logout-item">Cerrar sesión</a>
-                </div>
-            </details>
+            <?php if ($usuario): ?>
+                <a href="guardados.php" class="btn-action-saved" title="Guardados">
+                    <span>❤️</span> Guardados
+                </a>
+                <details class="user-menu-container">
+                    <summary class="user-menu-btn" title="Perfil">
+                        <img src="<?= htmlspecialchars($avatar) ?>" alt="Perfil" class="user-avatar-img">
+                        <span class="dropdown-arrow">▼</span>
+                    </summary>
+                    <div class="user-dropdown">
+                        <a href="perfil.php" class="dropdown-item">Perfil</a>
+                        <div class="dropdown-divider"></div>
+                        <a href="logout.php" class="dropdown-item logout-item">Cerrar sesión</a>
+                    </div>
+                </details>
+            <?php else: ?>
+                <a href="login.php" class="btn-action-saved">Iniciar sesión</a>
+            <?php endif; ?>
         </div>
     </nav>
 
@@ -419,7 +430,14 @@ $carrera2 = $carreras_seleccionadas[1] ?? null;
                     <div class="header-card <?= $carrera1['tema_color'] ?>">
                         <div class="card-top">
                             <div class="inst-logo <?= $carrera1['logo_class'] ?>"><?= $carrera1['logo_text'] ?></div>
-                            <span class="heart-icon">♡</span>
+                            <?php if ($usuario): ?>
+                                <?= favorito_boton(
+                                    (int) $carrera1['id'],
+                                    'comparar.php',
+                                    'heart-icon',
+                                    'background: transparent; border: none; padding: 0; cursor: pointer; line-height: 1;'
+                                ) ?>
+                            <?php endif; ?>
                         </div>
                         <span class="inst-name"><?= htmlspecialchars($carrera1['institucion']) ?></span>
                         <h2><?= htmlspecialchars($carrera1['nombre']) ?></h2>
@@ -436,7 +454,14 @@ $carrera2 = $carreras_seleccionadas[1] ?? null;
                     <div class="header-card <?= $carrera2['tema_color'] ?>">
                         <div class="card-top">
                             <div class="inst-logo <?= $carrera2['logo_class'] ?>"><?= $carrera2['logo_text'] ?></div>
-                            <span class="heart-icon">♡</span>
+                            <?php if ($usuario): ?>
+                                <?= favorito_boton(
+                                    (int) $carrera2['id'],
+                                    'comparar.php',
+                                    'heart-icon',
+                                    'background: transparent; border: none; padding: 0; cursor: pointer; line-height: 1;'
+                                ) ?>
+                            <?php endif; ?>
                         </div>
                         <span class="inst-name"><?= htmlspecialchars($carrera2['institucion']) ?></span>
                         <h2><?= htmlspecialchars($carrera2['nombre']) ?></h2>
