@@ -15,6 +15,13 @@ class ApiCarrerasTests(ApiCatalogoTests):
         self.assertEqual(diseno['duracion_texto'], '8 semestres')
         self.assertEqual(diseno['duracion_meses'], {'min': 48, 'max': 48})
 
+    def test_inacap_aparece_primero(self):
+        for ruta in ('/api/v1/carreras/', '/api/v1/ofertas/'):
+            codigos = [fila['institucion_codigo'] for fila in self.cliente.get(ruta).data['results']]
+            self.assertEqual(codigos[0], 'INACAP', ruta)
+            self.assertEqual(codigos, sorted(codigos, key=lambda codigo: codigo != 'INACAP'), ruta)
+            self.assertIn('DUOC', codigos, ruta)
+
     def test_filtros_se_aplican_a_las_ofertas(self):
         datos = self.cliente.get('/api/v1/carreras/?modalidad=presencial&institucion=duoc').data
         self.assertEqual(datos['count'], 1)
