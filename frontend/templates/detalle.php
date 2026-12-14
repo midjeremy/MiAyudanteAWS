@@ -388,6 +388,12 @@ $url_malla_principal = ($malla_mencion_activa && !empty($malla_mencion_activa['m
         <?php endif; ?>
     </main>
 
+    <!-- FOOTER -->
+    <footer class="footer">
+        <p>© <?= date("Y") ?> Mi Ayudante</p>
+        <p>Plataforma de orientación para estudiantes</p>
+    </footer>
+
     <!-- ASISTENTE DE IA FLOTANTE -->
     <details id="ai-assistant-wrapper">
         <summary id="ai-toggle-btn">

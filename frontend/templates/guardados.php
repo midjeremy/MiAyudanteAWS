@@ -145,6 +145,12 @@ if (!empty($ids_guardados)) {
 
     </main>
 
+    <!-- FOOTER -->
+    <footer class="footer">
+        <p>© <?= date("Y") ?> Mi Ayudante</p>
+        <p>Plataforma de orientación para estudiantes</p>
+    </footer>
+
     <!-- ASISTENTE DE IA FLOTANTE LATERAL (NATIVO CON <details>) -->
     <details id="ai-assistant-wrapper">
         <summary id="ai-toggle-btn">
