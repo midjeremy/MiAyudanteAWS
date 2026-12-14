@@ -23,6 +23,10 @@
     font-family: 'Inter', 'Segoe UI', system-ui, sans-serif;
 }
 
+a {
+    text-decoration: none;
+}
+
 .app-body {
     background-color: var(--bg-app);
     color: var(--text-dark);
