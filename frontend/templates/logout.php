@@ -15,7 +15,7 @@ $_SESSION = array();
 //Destruir la sesión por completo
 session_destroy();
 
-//Redirigir al usuario al archivo de login
-header("Location: login.php");
+//Redirigir al usuario al archivo de index
+header("Location: index.php");
 exit();
 ?>

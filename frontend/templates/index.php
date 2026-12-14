@@ -3,7 +3,10 @@
 // INICIAR SESIÓN Y DATOS DE LA PÁGINA
 // ==========================================
 session_start();
-require_once 'api.php';  // también lleva a aceptar la política si la cuenta no la ha aceptado (Ley 21.719)
+require_once 'api.php'; // también lleva a aceptar la política si la cuenta no la ha aceptado (Ley 21.719)
+
+$usuario = isset($_SESSION["usuario"]) ? $_SESSION["usuario"] : null;
+$avatar = (!empty($usuario['avatar'])) ? $usuario['avatar'] : '/static/img/gato-avatar.png';
 
 $funciones = [
     [
@@ -66,23 +69,24 @@ if (isset($_GET["q"])) {
         
         <!-- ACCIONES DE LA NAVBAR -->
         <div class="nav-actions">
-            <a href="guardados.php" class="btn-action-saved" title="Guardados">
-                <span>❤️</span> Guardados
-            </a>
-            
-            <!-- MENÚ DESPLEGABLE DE USUARIO CON AVATAR DE GATO -->
-            <details class="user-menu-container">
-                <summary class="user-menu-btn" title="Perfil">
-                    <img src="/static/img/gato-avatar.png" alt="Perfil" class="user-avatar-img">
-                    <span class="dropdown-arrow">▼</span>
-                </summary>
-                
-                <div class="user-dropdown">
-                    <a href="perfil.php" class="dropdown-item">Perfil</a>
-                    <div class="dropdown-divider"></div>
-                    <a href="logout.php" class="dropdown-item logout-item">Cerrar sesión</a>
-                </div>
-            </details>
+            <?php if ($usuario): ?>
+                <a href="guardados.php" class="btn-action-saved" title="Guardados">
+                    <span>❤️</span> Guardados
+                </a>
+                <details class="user-menu-container">
+                    <summary class="user-menu-btn" title="Perfil">
+                        <img src="<?= htmlspecialchars($avatar) ?>" alt="Perfil" class="user-avatar-img">
+                        <span class="dropdown-arrow">▼</span>
+                    </summary>
+                    <div class="user-dropdown">
+                        <a href="perfil.php" class="dropdown-item">Perfil</a>
+                        <div class="dropdown-divider"></div>
+                        <a href="logout.php" class="dropdown-item logout-item">Cerrar sesión</a>
+                    </div>
+                </details>
+            <?php else: ?>
+                <a href="login.php" class="btn-action-saved">Iniciar sesión</a>
+            <?php endif; ?>
         </div>
     </nav>
 

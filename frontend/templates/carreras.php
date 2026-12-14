@@ -5,6 +5,9 @@ require_once 'api.php';
 require_once 'catalogo.php';
 require_once 'favoritos.php';
 
+$usuario = $_SESSION['usuario'] ?? null;
+$avatar = (!empty($usuario['avatar'])) ? $usuario['avatar'] : '/static/img/gato-avatar.png';
+
 if (!isset($_SESSION['comparar']) || !is_array($_SESSION['comparar'])) {
     $_SESSION['comparar'] = [];
 }
@@ -166,22 +169,24 @@ $ids_comparando = ids_en_comparador();
             <li><a href="pages/test.php">Test vocacional</a></li>
         </ul>
         <div class="nav-actions">
-            <a href="guardados.php" class="btn-action-saved" title="Guardados">
-                <span>❤️</span> Guardados
-            </a>
-            
-            <details class="user-menu-container">
-                <summary class="user-menu-btn" title="Perfil">
-                    <img src="/static/img/gato-avatar.png" alt="Perfil" class="user-avatar-img">
-                    <span class="dropdown-arrow">▼</span>
-                </summary>
-                
-                <div class="user-dropdown">
-                    <a href="perfil.php" class="dropdown-item">Perfil</a>
-                    <div class="dropdown-divider"></div>
-                    <a href="logout.php" class="dropdown-item logout-item">Cerrar sesión</a>
-                </div>
-            </details>
+            <?php if ($usuario): ?>
+                <a href="guardados.php" class="btn-action-saved" title="Guardados">
+                    <span>❤️</span> Guardados
+                </a>
+                <details class="user-menu-container">
+                    <summary class="user-menu-btn" title="Perfil">
+                        <img src="<?= htmlspecialchars($avatar) ?>" alt="Perfil" class="user-avatar-img">
+                        <span class="dropdown-arrow">▼</span>
+                    </summary>
+                    <div class="user-dropdown">
+                        <a href="perfil.php" class="dropdown-item">Perfil</a>
+                        <div class="dropdown-divider"></div>
+                        <a href="logout.php" class="dropdown-item logout-item">Cerrar sesión</a>
+                    </div>
+                </details>
+            <?php else: ?>
+                <a href="login.php" class="btn-action-saved">Iniciar sesión</a>
+            <?php endif; ?>
         </div>
     </nav>
 
@@ -361,10 +366,11 @@ $ids_comparando = ids_en_comparador();
                         </div>
 
                         <!-- CORAZÓN EXACTAMENTE EN LA ESQUINA SUPERIOR DERECHA -->
-                        <?php if (empty($carrera['es_carrera'])): ?>
+                         <?php if ($usuario && empty($carrera['es_carrera'])): ?>
                             <?= favorito_boton((int) $carrera['id'], $accion_fav, 'btn-heart',
                                 'top: 12px; right: 15px; width: 32px; height: 32px; display: flex; align-items: center; justify-content: center; padding: 0;') ?>
                         <?php endif; ?>
+
 
                     </div>
                 <?php endforeach; ?>
