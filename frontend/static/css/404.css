@@ -56,3 +56,13 @@
 .pagina-error-boton.principal:hover {
     background-color: var(--brand-purple-hover);
 }
+
+.footer {
+    background-color: var(--white);
+    border-top: 1px solid var(--border-color);
+    padding: 28px 20px;
+    text-align: center;
+    font-size: 13px;
+    color: var(--text-gray);
+    margin-top: auto;
+}
