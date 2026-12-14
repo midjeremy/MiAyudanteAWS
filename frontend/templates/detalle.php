@@ -4,6 +4,9 @@ require_once 'api.php';
 require_once 'catalogo.php';
 require_once 'favoritos.php';
 
+$usuario = isset($_SESSION["usuario"]) ? $_SESSION["usuario"] : null;
+$avatar = (!empty($usuario['avatar'])) ? $usuario['avatar'] : '/static/img/gato-avatar.png';
+
 if (!isset($_SESSION['comparar']) || !is_array($_SESSION['comparar'])) {
     $_SESSION['comparar'] = [];
 }
@@ -16,7 +19,7 @@ if ($oferta_id === 0) {
 
 // Guardar o quitar de favoritos: POST con token CSRF (ver favoritos.php).
 // Conserva la mención activa en la URL tras procesar el formulario o limpiar ?toggle_fav.
-if (favoritos_procesar_post() || isset($_GET['toggle_fav'])) {
+if (($usuario && favoritos_procesar_post()) || isset($_GET['toggle_fav'])) {
     $params_redir = ['id' => $oferta_id];
     $mencion_redir = trim((string) ($_GET['mencion'] ?? ''));
     if ($mencion_redir !== '') {
@@ -124,22 +127,24 @@ $url_malla_principal = ($malla_mencion_activa && !empty($malla_mencion_activa['m
             <li><a href="pages/test.php">Test vocacional</a></li>
         </ul>
         <div class="nav-actions">
-            <a href="guardados.php" class="btn-action-saved" title="Guardados">
-                <span>❤️</span> Guardados
-            </a>
-
-            <details class="user-menu-container">
-                <summary class="user-menu-btn" title="Perfil">
-                    <img src="../static/img/gato-avatar.png" alt="Perfil" class="user-avatar-img">
-                    <span class="dropdown-arrow">▼</span>
-                </summary>
-
-                <div class="user-dropdown">
-                    <a href="perfil.php" class="dropdown-item">Perfil</a>
-                    <div class="dropdown-divider"></div>
-                    <a href="logout.php" class="dropdown-item logout-item">Cerrar sesión</a>
-                </div>
-            </details>
+            <?php if ($usuario): ?>
+                <a href="guardados.php" class="btn-action-saved" title="Guardados">
+                    <span>❤️</span> Guardados
+                </a>
+                <details class="user-menu-container">
+                    <summary class="user-menu-btn" title="Perfil">
+                        <img src="<?= htmlspecialchars($avatar) ?>" alt="Perfil" class="user-avatar-img">
+                        <span class="dropdown-arrow">▼</span>
+                    </summary>
+                    <div class="user-dropdown">
+                        <a href="perfil.php" class="dropdown-item">Perfil</a>
+                        <div class="dropdown-divider"></div>
+                        <a href="logout.php" class="dropdown-item logout-item">Cerrar sesión</a>
+                    </div>
+                </details>
+            <?php else: ?>
+                <a href="login.php" class="btn-action-saved">Iniciar sesión</a>
+            <?php endif; ?>
         </div>
     </nav>
 
@@ -175,11 +180,13 @@ $url_malla_principal = ($malla_mencion_activa && !empty($malla_mencion_activa['m
                             <span class="inst-brand-name"><?= htmlspecialchars($detalle['institucion']) ?></span>
                         </div>
 
-                        <?php
-                            $accion_fav = 'detalle.php?id=' . (int) $detalle['id']
-                                . ($mencion_activa !== '' ? '&mencion=' . urlencode($mencion_activa) : '');
-                        ?>
-                        <?= favorito_boton((int) $detalle['id'], $accion_fav, 'btn-circle-fav') ?>
+                        <?php if ($usuario): ?>
+                            <?php
+                                $accion_fav = 'detalle.php?id=' . (int) $detalle['id']
+                                    . ($mencion_activa !== '' ? '&mencion=' . urlencode($mencion_activa) : '');
+                            ?>
+                            <?= favorito_boton((int) $detalle['id'], $accion_fav, 'btn-circle-fav') ?>
+                        <?php endif; ?>
                     </div>
 
                     <h1 class="carrera-titulo-principal">
