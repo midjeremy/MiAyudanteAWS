@@ -35,6 +35,20 @@
     aviso.appendChild(enlace);
     formulario.parentNode.insertBefore(aviso, formulario);
 
+    // Botón X en la cabecera para cerrar el chat sin tener que volver al botón flotante.
+    // Se inserta aquí, igual que el aviso, para que aparezca en todas las páginas con el widget.
+    const cerrar = document.createElement('button');
+    cerrar.type = 'button';
+    cerrar.className = 'ai-chat-cerrar';
+    cerrar.setAttribute('aria-label', 'Cerrar asistente');
+    cerrar.title = 'Cerrar';
+    cerrar.textContent = '✕';
+    cerrar.addEventListener('click', function () {
+        widget.open = false;
+        widget.querySelector('summary').focus();
+    });
+    widget.querySelector('.ai-chat-header').appendChild(cerrar);
+
     // sessionStorage puede fallar en modo privado: el chat sigue funcionando sin guardar
     function leerHistorial() {
         try {

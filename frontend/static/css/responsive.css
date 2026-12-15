@@ -271,15 +271,33 @@ img {
     }
 }
 
-@media (max-width: 480px) {
-    /* Asistente IA: ocupa el ancho disponible sin salirse de la pantalla */
+@media (max-width: 600px) {
+    /* Asistente IA: se fija a la pantalla (no a la página) para que entre completo
+       sin tener que hacer scroll ni achicar la página */
     #ai-assistant-wrapper {
         right: 16px;
         bottom: 16px;
     }
 
     .ai-chat-box {
-        width: calc(100vw - 32px);
-        height: min(420px, 70vh);
+        position: fixed;
+        left: 12px;
+        right: 12px;
+        bottom: 72px;
+        width: auto;
+        max-width: 480px;
+        margin-left: auto;
+        /* vh de respaldo; dvh descuenta la barra del navegador y el teclado */
+        height: min(480px, calc(100vh - 96px));
+        height: min(480px, calc(100dvh - 96px));
+    }
+
+    /* Con menos de 16px iPhone hace zoom al escribir y la página queda agrandada */
+    .ai-chat-footer input {
+        font-size: 16px;
+    }
+
+    .ai-chat-footer button {
+        min-width: 44px;
     }
 }

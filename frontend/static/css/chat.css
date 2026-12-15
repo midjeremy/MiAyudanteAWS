@@ -25,6 +25,31 @@
     border-color: #fecaca;
 }
 
+/* Botón X de la cabecera (lo agrega chat.js) */
+.ai-chat-cerrar {
+    flex-shrink: 0;
+    width: 32px;
+    height: 32px;
+    margin-left: 8px;
+    border: none;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.15);
+    color: white;
+    font-size: 16px;
+    line-height: 1;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: background 0.2s ease;
+}
+
+.ai-chat-cerrar:hover,
+.ai-chat-cerrar:focus-visible {
+    background: rgba(255, 255, 255, 0.3);
+    outline: none;
+}
+
 .ai-chat-footer input:disabled {
     background: #f1f5f9;
 }
