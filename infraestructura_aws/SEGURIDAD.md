@@ -20,19 +20,19 @@ aplica solo en el siguiente despliegue; lo marcado como **acción del equipo** r
 1. **Exigir doble factor a todo el staff del admin.** Activar el doble factor en cada cuenta staff (Perfil >
    Seguridad) y después agregar `ADMIN_EXIGIR_2FA=True` al `.env` de la EC2 y reiniciar Gunicorn. Desde ese
    momento, un staff sin doble factor no puede entrar al admin.
-2. **`terraform apply`** lo ejecuta quien tiene el `terraform.tfstate`. Aplica sin reemplazar recursos:
-   IMDSv2 obligatorio en la EC2, cifrado por defecto de EBS, bloqueo de acceso público del bucket y protección
-   contra borrado de RDS (con snapshot final). Revisar antes con `terraform plan` que no aparezca ningún
-   `must be replaced`.
-   - Si el Learner Lab rechaza `aws_ebs_encryption_by_default` (permiso `ec2:EnableEbsEncryptionByDefault`),
-     comentar ese recurso en `seguridad.tf` y volver a aplicar.
+2. **`terraform apply`** (aplicado el 14/12/2026; `terraform plan` sin cambios): IMDSv2 obligatorio en la EC2,
+   cifrado por defecto de EBS, bloqueo de acceso público del bucket y protección contra borrado de RDS (con
+   snapshot final). Antes de cada apply, revisar con `terraform plan` que no aparezca ningún `must be replaced`.
    - Para un `terraform destroy` planificado: `terraform apply -var proteger_base=false` y luego el destroy.
-3. **Estado remoto de Terraform:** seguir los pasos de `backend.tf.ejemplo` para dejar el tfstate en S3.
-4. **Opcionales** (pueden no estar permitidos en el Learner Lab):
-   - Auditoría: `terraform apply -var activar_cloudtrail=true`.
-   - Presupuesto: `-var presupuesto_mensual_usd=50` (junto con `correo_alertas`).
-   - AMI antes de cada despliegue: variable de GitHub `AMI_PREVIA=true` (Settings > Variables). Guarda las 2
-     últimas imágenes y borra las anteriores con sus snapshots.
+3. **Estado remoto de Terraform:** el tfstate vive en S3 (`backend.tf`, migrado el 14/12/2026). Quien vaya a
+   usar Terraform ejecuta `terraform init`, copia `terraform.tfvars.ejemplo` como `terraform.tfvars` y pasa la
+   contraseña con `-var "db_password=..."`.
+4. **Opcionales:**
+   - Presupuesto: activo desde el 14/12/2026 (`presupuesto_mensual_usd = 50` en `terraform.tfvars`).
+   - AMI antes de cada despliegue: activa desde el 14/12/2026 (variable de GitHub `AMI_PREVIA=true`). Guarda
+     las 2 últimas imágenes y borra las anteriores con sus snapshots.
+   - Auditoría (`activar_cloudtrail = true`): el Learner Lab la bloquea con una política de la organización
+     (denegación explícita en S3 al crear el bucket de auditoría). Queda lista para una cuenta real.
 5. **SSH:** sigue abierto a Internet porque los runners de GitHub Actions cambian de IP; solo entra con la
    llave. Para cerrarlo, `-var 'ssh_cidrs=["IP_DEL_EQUIPO/32"]'` y desplegar con un runner propio.
 

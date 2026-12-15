@@ -46,7 +46,7 @@ class ApiCatalogoTests(TestCase):
         self.assertEqual(respuesta.data['count'], 3)
         self.assertEqual(len(respuesta.data['results']), 2)
         self.assertIsNotNone(respuesta.data['next'])
-        self.assertEqual(respuesta.data['results'][0]['id'], self.mensual.id)
+        self.assertEqual(respuesta.data['results'][0]['id'], self.semestral.id)  # INACAP va primero
 
     def test_filtros_basicos(self):
         self.assertEqual(self.ids('/api/v1/ofertas/?institucion=inacap'), [self.semestral.id])
