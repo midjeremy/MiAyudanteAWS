@@ -3,8 +3,8 @@
 // Al cambiar el texto, subir VERSION y avisar a Fernanda para que suba VERSION_POLITICA en
 // backend_api/usuarios/privacidad.py (así se pide aceptar de nuevo la nueva versión).
 session_start();
-const VERSION = '2026-11';
-const FECHA = '17 de noviembre de 2026';
+const VERSION = '2026-12';
+const FECHA = '15 de diciembre de 2026';
 $con_sesion = isset($_SESSION['usuario']);
 ?>
 <!DOCTYPE html>
@@ -80,13 +80,16 @@ $con_sesion = isset($_SESSION['usuario']);
         <ul>
             <li><strong>Amazon Web Services</strong> (Estados Unidos): aloja la plataforma y la base de datos.</li>
             <li><strong>OpenAI</strong> (Estados Unidos): procesa los mensajes que escribes al asistente para responderte. Mi Ayudante no guarda esos mensajes; por eso te pedimos no escribir datos personales en el chat.</li>
+            <li><strong>Google</strong> (Estados Unidos): envía los correos de la plataforma, como el código para recuperar la contraseña, y recibe los mensajes que nos escribes.</li>
+            <li><strong>Cloudflare</strong> (Estados Unidos): reenvía al equipo los correos dirigidos a privacidad@mi-ayudante.cl.</li>
         </ul>
-        <p>Ambos actúan como encargados del tratamiento. Al estar fuera de Chile, se trata de transferencias internacionales de datos.</p>
+        <p>Todos actúan como encargados del tratamiento. Al estar fuera de Chile, se trata de transferencias internacionales de datos.</p>
 
         <h2>6. Cuánto tiempo los guardamos</h2>
         <p>
             Mientras tengas tu cuenta. Si no inicias sesión en 24 meses, la cuenta y sus datos se eliminan
-            automáticamente. Las copias de respaldo se sobrescriben a los 7 días.
+            automáticamente. Las copias de respaldo diarias se borran a los 7 días. Además guardamos las 3 copias
+            más recientes hechas antes de actualizar el sistema.
         </p>
 
         <h2>7. Tus derechos</h2>
