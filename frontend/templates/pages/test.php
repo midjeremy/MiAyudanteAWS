@@ -16,9 +16,21 @@ if (empty($_SESSION['csrf_test'])) {
 
 $datos_test = api_get('/api/v1/ikigai/preguntas/');
 
+// Al entrar se muestra el último resultado guardado del usuario (si existe) en vez del test.
+// Con ?nuevo=1 (botón "Responder de nuevo") se muestra el test para contestarlo otra vez.
+$resultado_anterior = null;
+if ($token !== null && $_SERVER['REQUEST_METHOD'] !== 'POST' && !isset($_GET['nuevo'])) {
+    $r = api_solicitud('GET', '/api/v1/ikigai/resultado/', null, $token);
+    if ($r['codigo'] === 200 && is_array($r['datos'])) {
+        $resultado_anterior = $r['datos'];
+    }
+}
+
 // KPI-04: un intento por visita al test (con o sin sesión). Se guarda en la sesión PHP para que recargar la
 // página no cuente un intento nuevo, y se envía al calcular el resultado para marcarlo como terminado.
-if ($_SERVER['REQUEST_METHOD'] !== 'POST' && empty($_SESSION['intento_test']) && !empty($datos_test['preguntas'])) {
+// Ver un resultado guardado no cuenta como intento: ahí no se muestran las preguntas.
+if ($_SERVER['REQUEST_METHOD'] !== 'POST' && $resultado_anterior === null && empty($_SESSION['intento_test'])
+    && !empty($datos_test['preguntas'])) {
     $r_intento = api_post('/api/v1/ikigai/intentos/', [], $token);
     if ($r_intento['codigo'] === 401 && $token !== null) {
         $r_intento = api_post('/api/v1/ikigai/intentos/', []);  // token vencido: se cuenta sin sesión
@@ -87,15 +99,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && !empty($preguntas)) {
         } else {
             $error = 'No pudimos calcular tu resultado. Inténtalo más tarde.';
         }
-    }
-}
-
-// Si no hay un resultado nuevo, mostrar el último guardado del usuario (si existe)
-$resultado_anterior = null;
-if ($resultado === null && $token !== null && $_SERVER['REQUEST_METHOD'] !== 'POST') {
-    $r = api_solicitud('GET', '/api/v1/ikigai/resultado/', null, $token);
-    if ($r['codigo'] === 200 && is_array($r['datos'])) {
-        $resultado_anterior = $r['datos'];
     }
 }
 
@@ -274,14 +277,12 @@ function reparto_texto($valor): string {
                     <?php $area_principal = $areas_top[0]['clave'] ?? 'general'; ?>
                     <a href="../carreras.php<?= $area_principal !== 'general' ? '?' . http_build_query(['area' => $area_principal]) : '' ?>"
                        class="test-btn test-btn-primario">Explorar carreras afines</a>
-                    <a href="#formulario-test" class="test-btn test-btn-secundario">
+                    <a href="test.php?nuevo=1" class="test-btn test-btn-secundario">
                         <?= $resultado !== null ? 'Responder de nuevo' : 'Hacer el test otra vez' ?>
                     </a>
                 </div>
             </section>
-        <?php endif; ?>
-
-        <?php if (empty($preguntas)): ?>
+        <?php elseif (empty($preguntas)): ?>
             <div class="test-alerta test-alerta-error" role="alert">
                 No pudimos cargar las preguntas del test. Inténtalo más tarde.
             </div>
