@@ -1,11 +1,19 @@
 /* Texto solo para lectores de pantalla (etiquetas de los buscadores) */
-.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+.sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+}
 
 /* ==========================================
    AJUSTES PARA PANTALLAS ANGOSTAS
    Se carga después de la hoja principal de cada página.
-   Sin estas reglas la página queda más ancha que el celular,
-   el navegador la achica y el asistente IA queda fuera de la vista.
 ========================================== */
 img {
     max-width: 100%;
@@ -13,7 +21,7 @@ img {
 }
 
 @media (max-width: 900px) {
-    /* Barra de navegación: los enlaces pasan a una fila desplazable */
+    /* Barra de navegación: enlaces desplazables sin barra visual ni espacio extra */
     .navbar {
         flex-wrap: wrap;
         height: auto;
@@ -28,10 +36,20 @@ img {
         justify-content: flex-start;
         gap: 18px;
         padding-bottom: 4px;
+        scrollbar-width: none;
+        -ms-overflow-style: none;
+    }
+
+    .nav-links::-webkit-scrollbar {
+        display: none;
     }
 
     .nav-links a {
         white-space: nowrap;
+    }
+
+    .nav-links a.active {
+        padding-bottom: 6px;
     }
 
     /* Inicio */
@@ -70,18 +88,9 @@ img {
         justify-content: space-between;
     }
 
-    /* Comparador */
+    /* Comparador: apila barra lateral arriba y tabla abajo */
     .comparison-grid {
         grid-template-columns: 1fr;
-    }
-
-    .comparison-table {
-        overflow-x: auto;
-    }
-
-    .feature-label {
-        width: auto;
-        min-width: 140px;
     }
 
     /* Login y registro */
@@ -103,6 +112,162 @@ img {
 
     .login-hero-text p {
         width: auto;
+    }
+}
+
+/* ==========================================
+   COMPARADOR EN CELULAR Y TABLET PEQUEÑA
+========================================== */
+@media (max-width: 768px) {
+    .main-container {
+        padding: 20px 14px 92px; /* Espacio inferior para no chocar con Asistente IA */
+    }
+
+    .page-header {
+        margin-bottom: 20px;
+    }
+
+    .page-header h1 {
+        font-size: 22px;
+    }
+
+    .page-header p {
+        font-size: 14px;
+    }
+
+    .sidebar-card {
+        padding: 18px;
+    }
+
+    /* Tarjetas superiores (Morada / Verde) compactas */
+    .header-card {
+        padding: 18px 12px 20px;
+        min-width: 0;
+    }
+
+    .card-top {
+        margin-bottom: 12px;
+    }
+
+    .square-logo,
+    .duoc-logo {
+        height: 36px !important;
+        padding: 6px 10px !important;
+        font-size: 12px !important;
+        border-radius: 9px;
+    }
+
+    .header-card .inst-name {
+        font-size: 10px;
+        line-height: 1.3;
+        margin-bottom: 6px;
+    }
+
+    .header-card h2 {
+        font-size: 15px;
+        line-height: 1.25;
+        margin-bottom: 6px;
+        overflow-wrap: break-word;
+    }
+
+    .header-mencion-pill {
+        font-size: 11px;
+        padding: 3px 8px;
+        margin: 2px 0 6px;
+    }
+
+    .header-card p {
+        font-size: 12px;
+    }
+
+    .vs-badge {
+        width: 32px;
+        height: 32px;
+        font-size: 11px;
+    }
+
+    /* Tabla comparativa: encabezado arriba (100%) y 2 columnas abajo (50% / 50%) */
+    .comparison-table {
+        overflow-x: visible;
+    }
+
+    .compare-row {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+    }
+
+    .feature-label {
+        grid-column: 1 / -1;
+        width: 100%;
+        min-width: 0;
+        padding: 11px 14px;
+        gap: 10px;
+        align-items: center;
+        border-right: none;
+        border-bottom: 1px solid var(--border-color);
+    }
+
+    .feature-label .icon {
+        font-size: 17px;
+        margin-top: 0;
+    }
+
+    .feature-label div {
+        flex-direction: row;
+        align-items: baseline;
+        flex-wrap: wrap;
+        gap: 6px;
+    }
+
+    .feature-label strong {
+        font-size: 13.5px;
+        margin-bottom: 0;
+    }
+
+    .feature-label span {
+        font-size: 11.5px;
+    }
+
+    .feature-value {
+        min-width: 0;
+        padding: 14px 10px;
+        overflow-wrap: break-word;
+        word-break: normal;
+    }
+
+    .feature-value strong {
+        font-size: 14px;
+        line-height: 1.35;
+        margin-bottom: 4px;
+    }
+
+    .feature-value span {
+        font-size: 12px;
+        line-height: 1.35;
+    }
+
+    /* Botones de malla curricular dentro de cada mitad */
+    .btn-outline-small {
+        display: inline-block;
+        width: 100%;
+        padding: 8px 8px;
+        font-size: 12px;
+        line-height: 1.3;
+        text-align: center;
+    }
+
+    /* Acciones inferiores apiladas y accesibles */
+    .bottom-actions {
+        flex-direction: column;
+        padding: 18px 14px;
+        gap: 10px;
+    }
+
+    .bottom-actions .btn-outline,
+    .bottom-actions .btn-primary {
+        width: 100%;
+        justify-content: center;
+        text-align: center;
     }
 }
 
