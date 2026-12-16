@@ -16,10 +16,25 @@ if (empty($_SESSION['csrf_test'])) {
 
 $datos_test = api_get('/api/v1/ikigai/preguntas/');
 
+// Post/Redirect/Get: al calcular el resultado se guarda en la sesión y se redirige a test.php?resultado=1.
+// Así, al volver con el botón Atrás desde otra página, el navegador abre un GET normal y no pide reenviar
+// el formulario (antes la página quedaba en "Confirmar reenvío del formulario" hasta presionar F5).
+$resultado = null;
+$aviso = '';
+if ($_SERVER['REQUEST_METHOD'] !== 'POST' && isset($_GET['resultado'])) {
+    if (is_array($_SESSION['resultado_test'] ?? null)) {
+        $resultado = $_SESSION['resultado_test']['datos'];
+        $aviso = $_SESSION['resultado_test']['aviso'];
+    } else {
+        header('Location: test.php', true, 303);  // sesión nueva o vencida: no hay resultado que mostrar
+        exit;
+    }
+}
+
 // Al entrar se muestra el último resultado guardado del usuario (si existe) en vez del test.
 // Con ?nuevo=1 (botón "Responder de nuevo") se muestra el test para contestarlo otra vez.
 $resultado_anterior = null;
-if ($token !== null && $_SERVER['REQUEST_METHOD'] !== 'POST' && !isset($_GET['nuevo'])) {
+if ($token !== null && $resultado === null && $_SERVER['REQUEST_METHOD'] !== 'POST' && !isset($_GET['nuevo'])) {
     $r = api_solicitud('GET', '/api/v1/ikigai/resultado/', null, $token);
     if ($r['codigo'] === 200 && is_array($r['datos'])) {
         $resultado_anterior = $r['datos'];
@@ -29,7 +44,8 @@ if ($token !== null && $_SERVER['REQUEST_METHOD'] !== 'POST' && !isset($_GET['nu
 // KPI-04: un intento por visita al test (con o sin sesión). Se guarda en la sesión PHP para que recargar la
 // página no cuente un intento nuevo, y se envía al calcular el resultado para marcarlo como terminado.
 // Ver un resultado guardado no cuenta como intento: ahí no se muestran las preguntas.
-if ($_SERVER['REQUEST_METHOD'] !== 'POST' && $resultado_anterior === null && empty($_SESSION['intento_test'])
+if ($_SERVER['REQUEST_METHOD'] !== 'POST' && $resultado === null && $resultado_anterior === null
+    && empty($_SESSION['intento_test'])
     && !empty($datos_test['preguntas'])) {
     $r_intento = api_post('/api/v1/ikigai/intentos/', [], $token);
     if ($r_intento['codigo'] === 401 && $token !== null) {
@@ -47,9 +63,7 @@ foreach ($datos_test['dimensiones'] ?? [] as $dim) {
 }
 
 $respuestas = [];   // valores marcados, para no perderlos si hay un error
-$resultado = null;
 $error = '';
-$aviso = '';
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && !empty($preguntas)) {
     if (!hash_equals($_SESSION['csrf_test'], (string) ($_POST['csrf'] ?? ''))) {
@@ -94,6 +108,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && !empty($preguntas)) {
                 $aviso = 'Este resultado no quedó guardado porque falta que aceptes la política de privacidad vigente.';
             }
             unset($_SESSION['intento_test']);  // el próximo test es un intento nuevo
+            $_SESSION['resultado_test'] = ['datos' => $resultado, 'aviso' => $aviso];
+            header('Location: test.php?resultado=1#resultado', true, 303);
+            exit;
         } elseif ($r['codigo'] === 400) {
             $error = $r['datos']['error'] ?? 'Revisa tus respuestas.';
         } else {
