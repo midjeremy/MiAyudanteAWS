@@ -14,7 +14,9 @@ jobs:
     runs-on: ubuntu-latest
     services:
       postgres:
-        image: postgres:16
+        # Imagen oficial de PostgreSQL desde el espejo público de AWS: Docker Hub rechazó la descarga
+        # (authentication required) el 16/12 y dejó el CI y el deploy sin correr.
+        image: public.ecr.aws/docker/library/postgres:16
         env:
           POSTGRES_USER: postgres
           POSTGRES_PASSWORD: postgres
