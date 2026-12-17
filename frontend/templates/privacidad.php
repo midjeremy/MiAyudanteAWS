@@ -55,10 +55,7 @@ $con_sesion = isset($_SESSION['usuario']);
         </p>
 
         <h2>1. Responsable</h2>
-        <p>
-            Equipo Mi Ayudante. Contacto: <a href="mailto:privacidad@mi-ayudante.cl">privacidad@mi-ayudante.cl</a>.
-            Ese correo lo atiende la persona del equipo designada como responsable de privacidad.
-        </p>
+        <p>Equipo Mi Ayudante. Contacto: <a href="mailto:privacidad@mi-ayudante.cl">privacidad@mi-ayudante.cl</a>.</p>
 
         <h2>2. Qué datos tratamos</h2>
         <ul>
