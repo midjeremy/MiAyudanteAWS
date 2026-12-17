@@ -46,6 +46,27 @@ def tasa_exito(correctos, total):
     return round(correctos / total * 100, 2) if total else 0
 
 
+def normalizar_url(url):
+    """Misma carrera aunque cambie http/https, mayúsculas o la barra final."""
+    return re.sub(r'^https?://', '', (url or '').strip().lower()).rstrip('/')
+
+
+def registrar_cobertura(lote, inventario, cargadas, fuente):
+    """KPI-01 (ID 54): compara las carreras cargadas con el inventario del índice del portal (N_ref).
+
+    Queda en el lote (lo guarda cerrar_lote): N_ref, carreras cargadas, cobertura en % y las que faltaron.
+    """
+    cargadas = {normalizar_url(url) for url in cargadas}
+    inventario = sorted({url.strip() for url in inventario if url})
+    faltantes = [url for url in inventario if normalizar_url(url) not in cargadas]
+    lote.n_ref = len(inventario)
+    lote.fuente_n_ref = fuente[:200]
+    lote.carreras_cargadas = len(inventario) - len(faltantes)
+    lote.cobertura = tasa_exito(lote.carreras_cargadas, lote.n_ref) if inventario else None
+    lote.faltantes = '\n'.join(faltantes)[:5000]
+    return faltantes
+
+
 def cerrar_lote(lote, estado, correctos, total, total_ofertas=0, errores=None):
     errores = errores or []
     lote.estado_etl = estado
@@ -140,6 +161,8 @@ def avisar_lote(lote):
         f'Lote: {lote.id} ({lote.fecha_extraccion:%Y-%m-%d %H:%M} UTC)',
         f'Estado: {lote.estado_etl}',
         f'Carreras válidas / extraídas: tasa {lote.tasa_exito} % de {lote.total_registros}',
+        f'Cobertura KPI-01: {lote.cobertura} % ({lote.carreras_cargadas} de N_ref {lote.n_ref})'
+        if lote.n_ref is not None else 'Cobertura KPI-01: sin inventario (lote parcial)',
         f'Ofertas cargadas: {lote.total_ofertas}',
         f'Errores: {lote.errores}',
         '',

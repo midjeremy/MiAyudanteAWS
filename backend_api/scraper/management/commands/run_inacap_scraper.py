@@ -20,7 +20,7 @@ from selenium.common.exceptions import (
 # Importar modelos de la aplicación 'scraper'
 from scraper.catalogos import area_inacap, clasificar_area, clasificar_nivel, normalizar_jornada, normalizar_texto, region_de_sede
 from scraper.etl import (
-    TASA_MINIMA_EXITO, avisar_lote, cerrar_lote, monto_publicado, revisar_aranceles, cerrar_lotes_colgados, crear_cliente_s3, describir_error,
+    TASA_MINIMA_EXITO, avisar_lote, cerrar_lote, registrar_cobertura, monto_publicado, revisar_aranceles, cerrar_lotes_colgados, crear_cliente_s3, describir_error,
     motivo_para_omitir, retirar_ofertas_obsoletas, subir_json_crudo, tasa_exito,
 )
 from scraper.mallas_inacap import extraer_mallas_inacap, normalizar_pdf
@@ -50,6 +50,9 @@ def navegador_perdido(error):
         return True
     return isinstance(error, WebDriverException) and any(
         senal in str(error).lower() for senal in SENALES_NAVEGADOR_PERDIDO)
+
+
+FUENTE_N_REF = 'Índice de carreras de portal.inacap.cl/carreras (botones «Ver carrera»)'
 
 
 class Command(BaseCommand):
@@ -158,6 +161,8 @@ class Command(BaseCommand):
 
         driver = self.crear_navegador(kwargs['con_ventana'])
         reintentadas = set()
+        enlaces_ok = set()
+        inventario = None
         
         # ====================================================================
         # LISTA GLOBAL PARA SEDES (Evita duplicados)
@@ -172,6 +177,7 @@ class Command(BaseCommand):
             WebDriverWait(driver, 15).until(EC.presence_of_element_located((By.CSS_SELECTOR, ".btn-ver-carrera")))
             botones_carrera = driver.find_elements(By.CSS_SELECTOR, ".btn-ver-carrera")
             enlaces_carreras = list(set([b.get_attribute("href") for b in botones_carrera if b.get_attribute("href")]))
+            inventario = list(enlaces_carreras)  # KPI-01 (ID 54): N_ref = carreras del índice del portal
             if kwargs['carrera']:
                 enlaces_carreras = [e for e in enlaces_carreras if any(c in e for c in kwargs['carrera'])]
             if kwargs['limite']:
@@ -359,6 +365,7 @@ class Command(BaseCommand):
 
                                 if ofertas_carrera:
                                     carreras_ok += 1
+                                    enlaces_ok.add(enlace)
                                     self.stdout.write(self.style.SUCCESS(f"  [OK] Ofertas guardadas para {nombre_carrera}"))
                                 else:
                                     self.stdout.write(self.style.WARNING(f"    [!] Sin ofertas leídas para {nombre_carrera}"))
@@ -432,6 +439,7 @@ class Command(BaseCommand):
                             del errores[errores_inicio:]
                             del filas_crudas[filas_inicio:]
                             carreras_ok = ok_inicio
+                            enlaces_ok.discard(enlace)
                             enlaces_carreras.append(enlace)  # se vuelve a procesar al final de la lista
                             continue
                     self.stdout.write(self.style.ERROR(f'⚠️ Error al procesar {enlace}: {str(error_carrera)}'))
@@ -500,6 +508,11 @@ class Command(BaseCommand):
             )
             retiradas = retirar_ofertas_obsoletas(institucion, ids_vigentes) if carga_completa else 0
             estado = 'COMPLETADO' if tasa >= TASA_MINIMA_EXITO and not errores else 'PARCIAL'
+            if not kwargs['carrera'] and not kwargs['limite']:
+                faltantes = registrar_cobertura(lote, inventario, enlaces_ok, FUENTE_N_REF)
+                self.stdout.write(f'Cobertura KPI-01: {lote.cobertura} % ({lote.carreras_cargadas}/{lote.n_ref} del índice).')
+                for url in faltantes:
+                    self.stdout.write(self.style.WARNING(f'  [!] No cargada: {url}'))
             cerrar_lote(lote, estado, carreras_ok, total_carreras, len(ids_vigentes), errores)
             avisar_lote(lote)  # solo envía correo si quedó PARCIAL
             sin_arancel = revisar_aranceles(lote)
@@ -512,6 +525,8 @@ class Command(BaseCommand):
 
         except Exception as e:
             self.stdout.write(self.style.ERROR(f'❌ Error crítico en el scraper maestro: {str(e)}'))
+            if inventario is not None and not kwargs['carrera'] and not kwargs['limite']:
+                registrar_cobertura(lote, inventario, enlaces_ok, FUENTE_N_REF)
             cerrar_lote(lote, 'ERROR', carreras_ok, total_carreras, len(ids_vigentes), [*errores, f'Crítico: {describir_error(e, 500)}'])
             avisar_lote(lote)
             # Código de salida 1 (antes terminaba en 0 y el fallo solo se veía leyendo el log)
