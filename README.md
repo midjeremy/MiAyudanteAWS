@@ -136,3 +136,8 @@ Detalle en [Desplegar un cambio](infraestructura_aws/RUNBOOKS.md#2-desplegar-un-
   - eliminación de la cuenta;
   - purga de las cuentas inactivas por 24 meses;
   - los mensajes al asistente no se guardan.
+- **Cumplimiento** (carpeta [`cumplimiento/`](cumplimiento/)):
+  - [registro de actividades de tratamiento](cumplimiento/REGISTRO_TRATAMIENTO.md);
+  - [encargados y transferencia internacional](cumplimiento/ENCARGADOS.md) (AWS, OpenAI, Google);
+  - [responsable de privacidad](cumplimiento/RESPONSABLE_PRIVACIDAD.md);
+  - [matriz de controles del Anexo A de ISO 27001:2022](cumplimiento/MATRIZ_ISO27001.md).

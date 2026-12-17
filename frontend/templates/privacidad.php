@@ -3,8 +3,8 @@
 // Al cambiar el texto, subir VERSION y avisar a Fernanda para que suba VERSION_POLITICA en
 // backend_api/usuarios/privacidad.py (así se pide aceptar de nuevo la nueva versión).
 session_start();
-const VERSION = '2026-11';
-const FECHA = '17 de noviembre de 2026';
+const VERSION = '2026-12';
+const FECHA = '17 de diciembre de 2026';
 $con_sesion = isset($_SESSION['usuario']);
 ?>
 <!DOCTYPE html>
@@ -62,7 +62,7 @@ $con_sesion = isset($_SESSION['usuario']);
             <li><strong>Si creas una cuenta:</strong> correo, nombre, apellidos y tu contraseña cifrada (nunca la vemos).</li>
             <li><strong>Si haces el test con sesión iniciada:</strong> tus respuestas y el resultado por dimensión y área.</li>
             <li><strong>Si guardas carreras con sesión iniciada:</strong> cuáles guardaste y cuándo, para mostrártelas cuando vuelvas.</li>
-            <li><strong>Al usar el sitio:</strong> tu dirección IP, solo para proteger el servicio de abusos.</li>
+            <li><strong>Al usar el sitio:</strong> tu dirección IP, solo para proteger el servicio de abusos (ver punto 6).</li>
         </ul>
         <p>Sin cuenta puedes usar el buscador, el comparador, el test y el asistente: en ese caso no guardamos datos tuyos.</p>
 
@@ -79,15 +79,20 @@ $con_sesion = isset($_SESSION['usuario']);
         <h2>5. Con quién se comparten</h2>
         <ul>
             <li><strong>Amazon Web Services</strong> (Estados Unidos): aloja la plataforma y la base de datos.</li>
-            <li><strong>OpenAI</strong> (Estados Unidos): procesa los mensajes que escribes al asistente para responderte. Mi Ayudante no guarda esos mensajes; por eso te pedimos no escribir datos personales en el chat.</li>
+            <li><strong>OpenAI</strong> (Estados Unidos): procesa los mensajes que escribes al asistente para responderte. Mi Ayudante no guarda esos mensajes ni envía a OpenAI tu nombre, correo o cuenta. OpenAI no los usa para entrenar sus modelos y puede conservarlos hasta 30 días para detectar abusos. Por eso te pedimos no escribir datos personales en el chat.</li>
+            <li><strong>Google</strong> (Estados Unidos): su servicio de correo (Gmail) envía los códigos para recuperar tu contraseña, así que recibe tu correo y tu nombre.</li>
         </ul>
-        <p>Ambos actúan como encargados del tratamiento. Al estar fuera de Chile, se trata de transferencias internacionales de datos.</p>
+        <p>
+            Los tres actúan como encargados del tratamiento: reciben solo los datos necesarios para prestarnos su
+            servicio. Al estar fuera de Chile, se trata de transferencias internacionales de datos.
+        </p>
 
         <h2>6. Cuánto tiempo los guardamos</h2>
-        <p>
-            Mientras tengas tu cuenta. Si no inicias sesión en 24 meses, la cuenta y sus datos se eliminan
-            automáticamente. Las copias de respaldo se sobrescriben a los 7 días.
-        </p>
+        <ul>
+            <li><strong>Datos de tu cuenta:</strong> mientras tengas tu cuenta. Si no inicias sesión en 24 meses, la cuenta y sus datos se eliminan automáticamente.</li>
+            <li><strong>Copias de respaldo:</strong> la base de datos se respalda cada día y cada copia se borra a los 7 días. Además, antes de cada actualización del sitio se guarda una copia, y solo se conservan las 3 más recientes. Si eliminas tu cuenta, tus datos pueden seguir en esas copias hasta que se borren; no se usan salvo para recuperar el servicio tras una falla, y si alguna vez se restaura una, volvemos a aplicar las eliminaciones.</li>
+            <li><strong>Dirección IP:</strong> el registro de accesos del servidor la guarda 14 días y luego se borra. Para limitar los intentos de inicio de sesión se guarda también unos minutos (como máximo 15). No se cruza con tu cuenta ni se usa para otro fin.</li>
+        </ul>
 
         <h2>7. Tus derechos</h2>
         <p>Tienes derecho de acceso, rectificación, supresión, oposición, portabilidad y bloqueo. Desde tu perfil puedes:</p>
@@ -96,13 +101,28 @@ $con_sesion = isset($_SESSION['usuario']);
             <li>Corregir tu nombre (rectificación).</li>
             <li>Borrar tus resultados del test, quitar tus carreras guardadas o eliminar tu cuenta (supresión).</li>
         </ul>
-        <p>Para oposición, bloqueo u otra solicitud escribe a <a href="mailto:privacidad@mi-ayudante.cl">privacidad@mi-ayudante.cl</a>. Respondemos en un máximo de 30 días corridos.</p>
+        <p>
+            Para oposición, bloqueo u otra solicitud escribe a <a href="mailto:privacidad@mi-ayudante.cl">privacidad@mi-ayudante.cl</a>.
+            Respondemos en un máximo de 30 días corridos, plazo que la ley permite extender una vez por otros 30 días
+            avisándote antes.
+        </p>
+        <p>
+            Si no respondemos dentro del plazo o no estás de acuerdo con la respuesta, puedes presentar un reclamo
+            ante la <strong>Agencia de Protección de Datos Personales</strong>, la autoridad encargada de velar por
+            el cumplimiento de la ley.
+        </p>
 
         <h2>8. Menores de edad</h2>
         <p>Las cuentas son para personas de 14 años o más. Los menores de 14 pueden usar la plataforma sin cuenta.</p>
 
         <h2>9. Seguridad</h2>
         <p>Conexión cifrada (HTTPS), contraseñas protegidas con hash, base de datos sin acceso público y monitoreo permanente.</p>
+        <p>
+            Si ocurre una vulneración de seguridad que afecte tus datos (por ejemplo, un acceso no autorizado o una
+            pérdida de información), la informaremos a la Agencia de Protección de Datos Personales sin demoras
+            indebidas. Si puede afectarte, te avisaremos por correo, en lenguaje claro, contándote qué pasó, qué
+            datos se vieron afectados y qué puedes hacer.
+        </p>
 
         <h2>10. Cambios a esta política</h2>
         <p>Si cambia, actualizaremos la versión y la fecha, y te pediremos aceptarla de nuevo al iniciar sesión.</p>
