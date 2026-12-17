@@ -58,6 +58,20 @@ revisar_comparador() {
     fi
 }
 
+# Páginas de error: una dirección inexistente responde 404 con la página del sitio, no la de Nginx
+revisar_pagina_error() {
+    local base="$1"
+    shift
+    local codigo cuerpo
+    cuerpo=$(curl -sS -m 20 -w '##%{http_code}' "$@" "$base/templates/no-existe-prueba-humo.php")
+    codigo="${cuerpo##*##}"
+    if [ "$codigo" = "404" ] && printf '%s' "$cuerpo" | grep -q "No encontramos esta página"; then
+        ok "Página de error 404 del sitio"
+    else
+        falla "Página de error: respondió $codigo sin la página del sitio (se esperaba 404 con «No encontramos esta página»)"
+    fi
+}
+
 echo "Prueba de humo del despliegue"
 if esperar_django; then
     ok "Django /health/deep (Gunicorn y PostgreSQL)"
@@ -72,6 +86,7 @@ if [ -n "$DOMINIO" ]; then
     revisar "Buscador de carreras (PHP + API)" "$BASE/templates/carreras.php" "encontradas" "${RESOLVER[@]}"
     revisar "API de filtros" "$BASE/api/v1/filtros/" "instituciones" "${RESOLVER[@]}"
     revisar_comparador "$BASE" "${RESOLVER[@]}"
+    revisar_pagina_error "$BASE" "${RESOLVER[@]}"
     CABECERAS=$(curl -sS -m 20 -o /dev/null -D - "${RESOLVER[@]}" "$BASE/templates/index.php" | tr -d '\r')
     if printf '%s' "$CABECERAS" | grep -qi '^strict-transport-security:'; then ok "Cabecera HSTS"; else falla "Falta la cabecera HSTS"; fi
     if printf '%s' "$CABECERAS" | grep -qi '^content-security-policy:'; then ok "Cabecera CSP"; else falla "Falta la cabecera CSP"; fi
@@ -83,6 +98,7 @@ else
     revisar "Buscador de carreras (PHP + API)" "$BASE/templates/carreras.php" "encontradas"
     revisar "API de filtros" "$BASE/api/v1/filtros/" "instituciones"
     revisar_comparador "$BASE"
+    revisar_pagina_error "$BASE"
 fi
 
 if [ "$FALLOS" -gt 0 ]; then
