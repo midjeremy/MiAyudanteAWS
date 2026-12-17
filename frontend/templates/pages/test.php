@@ -17,13 +17,12 @@ if (empty($_SESSION['csrf_test'])) {
 $datos_test = api_get('/api/v1/ikigai/preguntas/');
 
 // POST → redirección → GET: el envío del test se procesa, su resultado (o error) se deja aquí y se redirige
-// a test.php?enviado=1. Así la página del resultado es un GET: volver atrás o recargar no pide reenviar el
-// formulario, y recargar sigue mostrando el resultado. Cualquier otra visita al test lo descarta.
+// a test.php?enviado=1. Así la página del resultado es un GET: recargar, volver atrás y luego adelante no
+// piden reenviar el formulario y siguen mostrando el resultado. Se guarda hasta el próximo envío del test
+// (o hasta cerrar sesión, que destruye la sesión).
 $envio_previo = null;
 if ($_SERVER['REQUEST_METHOD'] !== 'POST' && isset($_GET['enviado'])) {
     $envio_previo = $_SESSION['test_envio'] ?? null;
-} else {
-    unset($_SESSION['test_envio']);
 }
 
 // Al entrar se muestra el último resultado guardado del usuario (si existe) en vez del test.
