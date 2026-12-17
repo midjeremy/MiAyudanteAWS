@@ -1,5 +1,7 @@
 """API REST del catálogo para la capa BFF en PHP: filtra y pagina en el servidor."""
-from django.db.models import Case, IntegerField, Q, When
+from django.db.models import Case, CharField, Func, IntegerField, Q, Value, When
+from django.db.models.functions import Lower
+from django.db.models.lookups import Contains
 from drf_spectacular.utils import extend_schema, extend_schema_view
 from rest_framework.generics import ListAPIView, RetrieveAPIView
 from rest_framework.pagination import PageNumberPagination
@@ -16,6 +18,21 @@ MAXIMO_IDS = 50
 
 # Los listados muestran primero las carreras de INACAP y después el resto de las instituciones por código
 INACAP_PRIMERO = Case(When(institucion__codigo__iexact='INACAP', then=0), default=1, output_field=IntegerField())
+
+
+# Letras con tilde y sus equivalentes sin tilde, para que «informatica» encuentre «Informática»
+_CON_TILDE = 'áéíóúàèìòùäëïöüâêîôûãõç'
+_SIN_TILDE = 'aeiouaeiouaeiouaeiouaoc'
+
+
+def sin_tildes(campo):
+    """Expresión SQL con el campo en minúsculas y sin tildes (translate de PostgreSQL, sin extensiones)."""
+    return Func(Lower(campo), Value(_CON_TILDE), Value(_SIN_TILDE), function='translate', output_field=CharField())
+
+
+def quitar_tildes(texto):
+    """Lo mismo que sin_tildes, pero para el texto que escribe el usuario."""
+    return texto.lower().translate(str.maketrans(_CON_TILDE, _SIN_TILDE))
 
 
 def clave_sede(nombre):
@@ -61,8 +78,10 @@ class OfertaListView(OfertasBaseView, ListAPIView):
         if (carrera_id := parametros.get('carrera_id', '')).isdigit():
             consulta = consulta.filter(carrera_id=int(carrera_id))
         if texto := parametros.get('q', '').strip():
+            buscado = quitar_tildes(texto)
             consulta = consulta.filter(
-                Q(carrera__nombre_carrera__icontains=texto) | Q(institucion__nombre__icontains=texto)
+                Q(Contains(sin_tildes('carrera__nombre_carrera'), buscado))
+                | Q(Contains(sin_tildes('institucion__nombre'), buscado))
                 | Q(institucion__codigo__iexact=texto)
             )
         if institucion := parametros.get('institucion'):
