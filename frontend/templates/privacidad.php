@@ -110,6 +110,7 @@ $con_sesion = isset($_SESSION['usuario']);
 
     <footer class="footer">
         <p>© <?= date("Y") ?> Mi Ayudante</p>
+        <p class="footer-privacidad">Privacidad y datos personales: <a href="mailto:privacidad@mi-ayudante.cl">privacidad@mi-ayudante.cl</a></p>
     </footer>
 </body>
 </html>
