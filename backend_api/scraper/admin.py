@@ -154,12 +154,13 @@ class OfertaAcademicaAdmin(admin.ModelAdmin):
 class LoteScrapingS3Admin(admin.ModelAdmin):
     """Los lotes los crea el pipeline: se consultan (evidencia del KPI-01), no se crean ni editan a mano."""
     list_display = ('id', 'institucion', 'estado_etl', 'total_registros', 'total_ofertas', 'errores',
-                    'tasa_exito', 'fecha_extraccion')
+                    'tasa_exito', 'n_ref', 'cobertura', 'fecha_extraccion')
     list_filter = ('estado_etl', 'institucion')
     list_select_related = ('institucion',)
     date_hierarchy = 'fecha_extraccion'
     readonly_fields = ('institucion', 'estado_etl', 'fecha_extraccion', 'total_registros', 'total_ofertas',
-                       'errores', 'tasa_exito', 's3_url_json_raw', 'detalle_errores')
+                       'errores', 'tasa_exito', 'n_ref', 'fuente_n_ref', 'carreras_cargadas', 'cobertura', 'faltantes',
+                       's3_url_json_raw', 'detalle_errores')
 
     def has_add_permission(self, request):
         return False

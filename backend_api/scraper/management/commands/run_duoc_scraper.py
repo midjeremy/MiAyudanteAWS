@@ -6,11 +6,14 @@ from scrapy.crawler import CrawlerProcess
 from scraper.duoc.carga import CUOTAS_POR_SEMESTRE, MINIMO_CARRERAS, cargar_items, obtener_institucion, validar_items
 from scraper.duoc.spider import DuocSpider
 from scraper.etl import (
-    TASA_MINIMA_EXITO, avisar_lote, cerrar_lote, cerrar_lotes_colgados, crear_cliente_s3, describir_error,
+    TASA_MINIMA_EXITO, avisar_lote, cerrar_lote, registrar_cobertura, cerrar_lotes_colgados, crear_cliente_s3, describir_error,
     motivo_para_omitir, retirar_ofertas_obsoletas, revisar_aranceles, subir_json_crudo, tasa_exito,
 )
 from scraper.mallas_pdf import generar_mallas_pdf, ruta_chrome
 from scraper.models import LoteScrapingS3
+
+
+FUENTE_N_REF = 'Sitemap de carreras de duoc.cl (wp-sitemap-posts-carrera_post_type-1.xml)'
 
 
 class Command(BaseCommand):
@@ -40,6 +43,7 @@ class Command(BaseCommand):
         crawler.signals.connect(guardar_item, signal=signals.item_scraped)
         proceso.crawl(crawler)
         proceso.start(install_signal_handlers=False)
+        self.inventario = crawler.spider.inventario if crawler.spider else set()
         return items
 
     def respaldar_en_s3(self, items):
@@ -77,6 +81,7 @@ class Command(BaseCommand):
                 return
 
         self.stdout.write(self.style.WARNING('Iniciando extracción de Duoc UC con Scrapy...'))
+        self.inventario = set()  # lo llena extraer() con el sitemap (KPI-01)
         items = self.extraer(kwargs['limite'])
 
         colgados = cerrar_lotes_colgados(institucion)
@@ -94,6 +99,9 @@ class Command(BaseCommand):
             self.stdout.write(self.style.WARNING(f'  [!] {error}'))
 
         rastreo_completo = not kwargs['limite']
+        if rastreo_completo:
+            # Antes de cargar: si el lote se rechaza, la cobertura queda en 0 (no se publicó nada)
+            registrar_cobertura(lote, self.inventario, [], FUENTE_N_REF)
         if rastreo_completo and (len(validas) < MINIMO_CARRERAS or tasa < TASA_MINIMA_EXITO):
             cerrar_lote(lote, 'ERROR', len(validas), total, errores=errores)
             avisar_lote(lote)
@@ -111,6 +119,11 @@ class Command(BaseCommand):
             raise CommandError(f'Lote {lote.id}: falló la carga en PostgreSQL ({describir_error(e)}).') from e
 
         retiradas = retirar_ofertas_obsoletas(institucion, ids_vigentes) if rastreo_completo else 0
+        if rastreo_completo:
+            faltantes = registrar_cobertura(lote, self.inventario, [item['url'] for item in validas], FUENTE_N_REF)
+            self.stdout.write(f'Cobertura KPI-01: {lote.cobertura} % ({lote.carreras_cargadas}/{lote.n_ref} del sitemap).')
+            for url in faltantes:
+                self.stdout.write(self.style.WARNING(f'  [!] No cargada: {url}'))
         cerrar_lote(lote, 'COMPLETADO', len(validas), total, len(ids_vigentes), errores)
         sin_arancel = revisar_aranceles(lote)
         if sin_arancel:
