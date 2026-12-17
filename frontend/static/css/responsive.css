@@ -11,6 +11,24 @@
     border: 0;
 }
 
+/* [LEY 21.719] Canal para ejercer los derechos sobre los datos personales, en el pie de todas las páginas.
+   Va aquí porque responsive.css es la única hoja que cargan todas las páginas con pie. */
+.footer .footer-privacidad {
+    margin-top: 8px;
+}
+
+.footer-privacidad a {
+    color: inherit;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+    overflow-wrap: anywhere;
+}
+
+.footer-privacidad a:hover,
+.footer-privacidad a:focus-visible {
+    color: var(--brand-purple, #6a0dad);
+}
+
 /* ==========================================
    AJUSTES PARA PANTALLAS ANGOSTAS
    Se carga después de la hoja principal de cada página.

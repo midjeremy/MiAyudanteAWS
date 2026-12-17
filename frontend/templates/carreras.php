@@ -412,6 +412,7 @@ $ids_comparando = ids_en_comparador();
     <footer class="footer">
         <p>© <?= date("Y") ?> Mi Ayudante</p>
         <p>Plataforma de orientación para estudiantes</p>
+        <p class="footer-privacidad">Privacidad y datos personales: <a href="mailto:privacidad@mi-ayudante.cl">privacidad@mi-ayudante.cl</a> · <a href="/templates/privacidad.php">Política de privacidad</a></p>
     </footer>
 
     <!-- ASISTENTE DE IA FLOTANTE -->
