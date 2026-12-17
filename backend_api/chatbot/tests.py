@@ -7,7 +7,9 @@ from django.core.cache import cache
 from django.test import SimpleTestCase, TestCase
 from rest_framework.test import APIClient
 
-from chatbot.services import MAX_RONDAS_BUSQUEDA, buscar_carreras, generar_respuesta_rag
+from chatbot.services import (
+    MAX_RONDAS_BUSQUEDA, MAX_TOKENS_RESPUESTA, buscar_carreras, generar_respuesta_rag, quitar_markdown,
+)
 from chatbot.views import limpiar_historial
 from scraper.models import Carrera, Institucion, Jornada, OfertaAcademica, Sede
 
@@ -166,6 +168,26 @@ class GenerarRespuestaTests(CatalogoMixin, TestCase):
         resultados = [m['content'] for m in cliente.solicitudes[1]['messages'] if m['role'] == 'tool']
         self.assertEqual(len(resultados), 2)
         self.assertTrue(all('error' in json.loads(r) for r in resultados))
+
+
+class LatenciaTests(CatalogoMixin, TestCase):
+    """KPI-02: respuestas acotadas y sin Markdown, y la latencia queda en el log."""
+
+    def test_limita_la_respuesta_y_registra_la_latencia(self):
+        cliente = ClienteFalso(
+            respuesta_falsa(llamadas=[llamada_falsa({'terminos': ['diseño']})]),
+            respuesta_falsa('**Diseño Gráfico** en Duoc UC'),
+        )
+        with patch('chatbot.services.obtener_cliente', return_value=cliente):
+            with self.assertLogs('chatbot.services', level='INFO') as registro:
+                texto = generar_respuesta_rag('Diseño')
+        self.assertEqual(texto, 'Diseño Gráfico en Duoc UC')
+        self.assertTrue(all(s['max_tokens'] == MAX_TOKENS_RESPUESTA for s in cliente.solicitudes))
+        self.assertRegex(registro.output[0], r'Asistente respondió en \d+\.\d\d s \(2 llamadas a OpenAI\)')
+
+    def test_quita_markdown(self):
+        texto = '## Opciones\n* **INACAP**: $161.000\n- __Duoc UC__\nPrecio 2 * 3'
+        self.assertEqual(quitar_markdown(texto), 'Opciones\n- INACAP: $161.000\n- Duoc UC\nPrecio 2 * 3')
 
 
 class ChatbotApiTests(CatalogoMixin, TestCase):
