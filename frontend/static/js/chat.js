@@ -17,6 +17,9 @@
 
     cuerpo.setAttribute('aria-live', 'polite');
 
+    // En celular (mismo corte que responsive.css) el chat ocupa la pantalla y se ajusta al teclado
+    const movil = window.matchMedia('(max-width: 600px)');
+
     // [LEY 21.719] Aviso antes de escribir: los mensajes se procesan en OpenAI (EE. UU., transferencia
     // internacional) y no se guardan en Mi Ayudante. Se inserta aquí para que aparezca en todas las
     // páginas que tienen el widget, sin editar cada .php. Estilos en línea porque esas páginas no
@@ -84,7 +87,8 @@
     function bloquearEnvio(bloqueado) {
         entrada.disabled = bloqueado;
         boton.disabled = bloqueado;
-        if (!bloqueado && widget.open) {
+        // En celular no se devuelve el foco: abriría el teclado de nuevo y la pantalla saltaría
+        if (!bloqueado && widget.open && !movil.matches) {
             entrada.focus();
         }
     }
@@ -139,11 +143,34 @@
         }
     });
 
+    // Con el teclado abierto, la parte visible de la pantalla (visualViewport) es más chica que la
+    // página y el navegador la desplaza. El chat toma ese alto y esa posición para seguir completo a la vista.
+    const vista = window.visualViewport;
+
+    function ajustarAPantallaVisible() {
+        if (!vista || !widget.open || !movil.matches) {
+            return;
+        }
+        widget.style.setProperty('--chat-alto', vista.height + 'px');
+        widget.style.setProperty('--chat-arriba', vista.offsetTop + 'px');
+        bajarAlFinal();
+    }
+
+    if (vista) {
+        vista.addEventListener('resize', ajustarAPantallaVisible);
+        vista.addEventListener('scroll', ajustarAPantallaVisible);
+    }
+
     // Mientras está cerrado el panel no tiene altura, así que se ajusta al abrirlo
     widget.addEventListener('toggle', function () {
+        document.documentElement.classList.toggle('chat-abierto', widget.open && movil.matches);
         if (widget.open) {
+            ajustarAPantallaVisible();
             bajarAlFinal();
-            entrada.focus();
+            // En celular el teclado se abre recién cuando la persona toca el campo
+            if (!movil.matches) {
+                entrada.focus();
+            }
         }
     });
 })();

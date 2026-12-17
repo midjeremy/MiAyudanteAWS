@@ -272,8 +272,9 @@ img {
 }
 
 @media (max-width: 600px) {
-    /* Asistente IA: se fija a la pantalla (no a la página) para que entre completo
-       sin tener que hacer scroll ni achicar la página */
+    /* Asistente IA: abierto ocupa la parte visible de la pantalla. Con el teclado abierto, lo visible
+       es más chico que la pantalla: chat.js pone su alto y su posición en --chat-alto y --chat-arriba
+       (visualViewport), para que la cabecera no suba fuera de la vista ni el teclado tape el campo. */
     #ai-assistant-wrapper {
         right: 16px;
         bottom: 16px;
@@ -281,15 +282,31 @@ img {
 
     .ai-chat-box {
         position: fixed;
-        left: 12px;
-        right: 12px;
-        bottom: 72px;
-        width: auto;
-        max-width: 480px;
-        margin-left: auto;
-        /* vh de respaldo; dvh descuenta la barra del navegador y el teclado */
-        height: min(480px, calc(100vh - 96px));
-        height: min(480px, calc(100dvh - 96px));
+        top: var(--chat-arriba, 0px);
+        left: 0;
+        right: 0;
+        bottom: auto;
+        width: 100%;
+        max-width: none;
+        /* vh de respaldo si el navegador no informa la parte visible */
+        height: var(--chat-alto, 100vh);
+        border: none;
+        border-radius: 0;
+    }
+
+    /* Con el chat abierto se cierra con la X de la cabecera; el botón flotante quedaría encima */
+    #ai-assistant-wrapper[open] #ai-toggle-btn {
+        display: none;
+    }
+
+    /* La página de fondo no se desplaza mientras el chat está abierto */
+    html.chat-abierto,
+    html.chat-abierto body {
+        overflow: hidden;
+    }
+
+    .ai-chat-body {
+        overscroll-behavior: contain;
     }
 
     /* Con menos de 16px iPhone hace zoom al escribir y la página queda agrandada */
