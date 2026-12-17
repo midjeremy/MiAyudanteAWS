@@ -98,6 +98,36 @@ $pdf_principal = ($malla_mencion_activa && !empty($malla_mencion_activa['malla_p
 $url_malla_principal = ($malla_mencion_activa && !empty($malla_mencion_activa['malla_url']))
     ? $malla_mencion_activa['malla_url']
     : ($detalle['malla_url'] ?? '');
+
+// Etiqueta y valor dinámicos para Matrícula
+// Evita "Matrícula Anual: $ ... (semestral)" o repetir "(anual)"
+$matricula_label = 'Matrícula:';
+$matricula_valor = '';
+
+if ($detalle) {
+    $matricula_valor = trim((string) ($detalle['matricula'] ?? ''));
+    $periodo_matricula = trim((string) ($respuesta['matricula_periodo'] ?? ''));
+
+    // Si $detalle['matricula'] ya trae el periodo entre paréntesis, moverlo a la etiqueta
+    $patron_periodo = '/\s*\((anual|semestral|mensual|bimestral|trimestral|cuatrimestral|única|unica)\)/iu';
+    if (preg_match($patron_periodo, $matricula_valor, $m_mat)) {
+        $periodo_matricula = $m_mat[1];
+        $matricula_valor = trim(preg_replace($patron_periodo, '', $matricula_valor, 1));
+    }
+
+    $sin_dato_matricula = (
+        $matricula_valor === ''
+        || stripos($matricula_valor, 'no informad') !== false
+        || stripos($matricula_valor, 'sin informaci') !== false
+    );
+
+    if (!$sin_dato_matricula && $periodo_matricula !== '') {
+        $periodo_lower = mb_strtolower($periodo_matricula, 'UTF-8');
+        $periodo_fmt = mb_strtoupper(mb_substr($periodo_lower, 0, 1, 'UTF-8'), 'UTF-8')
+            . mb_substr($periodo_lower, 1, null, 'UTF-8');
+        $matricula_label = 'Matrícula ' . $periodo_fmt . ':';
+    }
+}
 ?>
 <!DOCTYPE html>
 <html lang="es">
@@ -313,12 +343,19 @@ $url_malla_principal = ($malla_mencion_activa && !empty($malla_mencion_activa['m
 
                         <dl class="detalles-clave-lista">
                             <div class="clave-item">
-                                <dt>Matrícula Anual:</dt>
+                                <dt><?= htmlspecialchars($detalle['matricula_etiqueta']) ?>:</dt>
                                 <dd><?= htmlspecialchars($detalle['matricula']) ?></dd>
                             </div>
                             <div class="clave-item">
-                                <dt>Arancel Anual:</dt>
-                                <dd><?= htmlspecialchars($detalle['arancel']) ?></dd>
+                                <dt><?= htmlspecialchars($detalle['arancel_etiqueta']) ?>:</dt>
+                                <dd>
+                                    <?= htmlspecialchars($detalle['arancel']) ?>
+                                    <?php if (!empty($detalle['arancel_calculado'])): ?>
+                                        <small style="display: block; font-size: 12px; color: #64748b; font-weight: 400;">
+                                            Referencial (calculado desde cuota mensual)
+                                        </small>
+                                    <?php endif; ?>
+                                </dd>
                             </div>
                             <div class="clave-item">
                                 <dt>Duración:</dt>
