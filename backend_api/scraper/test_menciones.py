@@ -213,6 +213,19 @@ class ApiMencionesTests(TestCase):
         ofertas = APIClient().get('/api/v1/ofertas/', {'q': 'Gastronomía'}).json()['results']
         self.assertEqual(ofertas[0]['menciones'], ['Alta Pastelería y Repostería', 'Cocina de Alta Gama'])
 
+    def test_la_busqueda_no_distingue_tildes(self):
+        for texto in ('gastronomia', 'GASTRONOMÍA', 'Gastronomía'):
+            with self.subTest(texto=texto):
+                carreras = APIClient().get('/api/v1/carreras/', {'q': texto}).json()['results']
+                self.assertEqual([c['carrera'] for c in carreras], ['Gastronomía Internacional'])
+
+    def test_la_busqueda_trata_la_enie_como_n(self):
+        cargar_items([item_carrera('Diseño Gráfico', [], url='https://www.duoc.cl/carreras/d/')], obtener_institucion())
+        for texto in ('diseno grafico', 'Diseño', 'DISEÑO'):
+            with self.subTest(texto=texto):
+                carreras = APIClient().get('/api/v1/carreras/', {'q': texto}).json()['results']
+                self.assertEqual([c['carrera'] for c in carreras], ['Diseño Gráfico'])
+
     def test_el_listado_no_hace_una_consulta_por_carrera(self):
         with self.assertNumQueries(5):
             APIClient().get('/api/v1/carreras/')

@@ -64,6 +64,19 @@ if (isset($_GET['clear_comp'])) {
     exit;
 }
 
+// Dentro de una carrera, escribir otra búsqueda vuelve al catálogo completo (si no, la búsqueda nueva
+// quedaba limitada a la carrera abierta y no encontraba nada). Cambiar solo los filtros sigue en la carrera.
+if (isset($_GET['q_previa'])) {
+    $params = $_GET;
+    unset($params['q_previa'], $params['page']);
+    if (trim($_GET['q'] ?? '') !== trim($_GET['q_previa'])) {
+        unset($params['carrera_id']);
+    }
+    $params = array_filter($params, fn($valor) => $valor !== '');
+    header('Location: carreras.php' . (!empty($params) ? '?' . http_build_query($params) : ''));
+    exit;
+}
+
 // FILTROS DE BÚSQUEDA (Sin filtro de jornada en el buscador superior)
 $busqueda       = isset($_GET['q']) ? trim($_GET['q']) : '';
 $area           = isset($_GET['area']) ? $_GET['area'] : '';
@@ -227,6 +240,7 @@ $ids_comparando = ids_en_comparador();
             <form action="carreras.php" method="GET" class="search-form">
                 <?php if ($carrera_id > 0): ?>
                     <input type="hidden" name="carrera_id" value="<?= $carrera_id ?>">
+                    <input type="hidden" name="q_previa" value="<?= htmlspecialchars($busqueda) ?>">
                 <?php endif; ?>
                 
                 <div class="main-search-bar">
