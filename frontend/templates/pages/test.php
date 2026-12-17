@@ -16,10 +16,20 @@ if (empty($_SESSION['csrf_test'])) {
 
 $datos_test = api_get('/api/v1/ikigai/preguntas/');
 
+// POST → redirección → GET: el envío del test se procesa, su resultado (o error) se deja aquí y se redirige
+// a test.php?enviado=1. Así la página del resultado es un GET: volver atrás o recargar no pide reenviar el
+// formulario, y recargar sigue mostrando el resultado. Cualquier otra visita al test lo descarta.
+$envio_previo = null;
+if ($_SERVER['REQUEST_METHOD'] !== 'POST' && isset($_GET['enviado'])) {
+    $envio_previo = $_SESSION['test_envio'] ?? null;
+} else {
+    unset($_SESSION['test_envio']);
+}
+
 // Al entrar se muestra el último resultado guardado del usuario (si existe) en vez del test.
 // Con ?nuevo=1 (botón "Responder de nuevo") se muestra el test para contestarlo otra vez.
 $resultado_anterior = null;
-if ($token !== null && $_SERVER['REQUEST_METHOD'] !== 'POST' && !isset($_GET['nuevo'])) {
+if ($token !== null && $_SERVER['REQUEST_METHOD'] !== 'POST' && $envio_previo === null && !isset($_GET['nuevo'])) {
     $r = api_solicitud('GET', '/api/v1/ikigai/resultado/', null, $token);
     if ($r['codigo'] === 200 && is_array($r['datos'])) {
         $resultado_anterior = $r['datos'];
@@ -29,8 +39,9 @@ if ($token !== null && $_SERVER['REQUEST_METHOD'] !== 'POST' && !isset($_GET['nu
 // KPI-04: un intento por visita al test (con o sin sesión). Se guarda en la sesión PHP para que recargar la
 // página no cuente un intento nuevo, y se envía al calcular el resultado para marcarlo como terminado.
 // Ver un resultado guardado no cuenta como intento: ahí no se muestran las preguntas.
-if ($_SERVER['REQUEST_METHOD'] !== 'POST' && $resultado_anterior === null && empty($_SESSION['intento_test'])
-    && !empty($datos_test['preguntas'])) {
+// Mostrar el resultado recién enviado (tras la redirección) tampoco es un intento nuevo.
+if ($_SERVER['REQUEST_METHOD'] !== 'POST' && $envio_previo === null && $resultado_anterior === null
+    && empty($_SESSION['intento_test']) && !empty($datos_test['preguntas'])) {
     $r_intento = api_post('/api/v1/ikigai/intentos/', [], $token);
     if ($r_intento['codigo'] === 401 && $token !== null) {
         $r_intento = api_post('/api/v1/ikigai/intentos/', []);  // token vencido: se cuenta sin sesión
@@ -100,6 +111,22 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && !empty($preguntas)) {
             $error = 'No pudimos calcular tu resultado. Inténtalo más tarde.';
         }
     }
+}
+
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    $_SESSION['test_envio'] = [
+        'resultado' => $resultado, 'error' => $error, 'aviso' => $aviso, 'respuestas' => $respuestas,
+    ];
+    // Con error se vuelve al formulario (?nuevo=1) con las respuestas marcadas; si no, al resultado
+    header('Location: test.php' . ($resultado === null ? '?nuevo=1&enviado=1#formulario-test' : '?enviado=1#resultado'),
+        true, 303);
+    exit;
+}
+if ($envio_previo !== null) {
+    $resultado = $envio_previo['resultado'];
+    $error = $envio_previo['error'];
+    $aviso = $envio_previo['aviso'];
+    $respuestas = $envio_previo['respuestas'];
 }
 
 function fecha_resultado(?string $iso): string {
