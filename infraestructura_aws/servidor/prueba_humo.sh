@@ -65,7 +65,7 @@ revisar_pagina_error() {
     local codigo cuerpo
     cuerpo=$(curl -sS -m 20 -w '##%{http_code}' "$@" "$base/templates/no-existe-prueba-humo.php")
     codigo="${cuerpo##*##}"
-    if [ "$codigo" = "404" ] && printf '%s' "$cuerpo" | grep -q "No encontramos esta página"; then
+    if [[ "$codigo" = "404" ]] && printf '%s' "$cuerpo" | grep -q "No encontramos esta página"; then
         ok "Página de error 404 del sitio"
     else
         falla "Página de error: respondió $codigo sin la página del sitio (se esperaba 404 con «No encontramos esta página»)"
