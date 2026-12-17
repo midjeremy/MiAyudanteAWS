@@ -24,6 +24,14 @@ class LoteScrapingS3(models.Model):
     errores = models.IntegerField(default=0)
     tasa_exito = models.DecimalField(max_digits=5, decimal_places=2, blank=True, null=True)
     detalle_errores = models.TextField(blank=True, default='')
+    # KPI-01 / CP-12 (ID 54): inventario de referencia leído del índice del portal en cada lote completo
+    # (INACAP: enlaces de portal.inacap.cl/carreras; Duoc UC: carreras del sitemap de duoc.cl).
+    # cobertura = carreras del inventario cargadas con al menos una oferta / n_ref.
+    n_ref = models.IntegerField('N_ref', blank=True, null=True)
+    fuente_n_ref = models.CharField('fuente del N_ref', max_length=200, blank=True, default='')
+    carreras_cargadas = models.IntegerField(blank=True, null=True)
+    cobertura = models.DecimalField(max_digits=5, decimal_places=2, blank=True, null=True)
+    faltantes = models.TextField('carreras del inventario no cargadas', blank=True, default='')
 
     class Meta:
         verbose_name = 'lote del ETL'

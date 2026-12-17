@@ -1,4 +1,5 @@
 import json
+import logging
 import re
 import time
 import unicodedata
@@ -18,8 +19,14 @@ MAX_RONDAS_BUSQUEDA = 4
 # Segundos para responder: chat.php espera 50 y Nginx 60
 TIEMPO_MAXIMO = 40
 MAX_OFERTAS_LEIDAS = 400
-MAX_CARRERAS = 25
-MAX_SEDES = 12
+# KPI-02 (latencia < 3,5 s): lo que devuelve buscar_carreras se le vuelve a enviar al modelo, así que cada carrera y
+# sede de más alarga la segunda llamada. Con 12 carreras y 8 sedes alcanza para comparar y responder en ~100 palabras.
+MAX_CARRERAS = 12
+MAX_SEDES = 8
+# Tope de la respuesta: ~100 palabras en español son ~200 tokens; generar texto es lo que más demora
+MAX_TOKENS_RESPUESTA = 350
+
+logger = logging.getLogger(__name__)
 
 VARIANTES_LETRAS = {"a": "[aá]", "e": "[eé]", "i": "[ií]", "o": "[oó]", "u": "[uúü]", "n": "[nñ]"}
 
@@ -46,7 +53,7 @@ Señala las diferencias concretas y termina con una sugerencia breve según lo q
 - No le pidas a la persona que revise por su cuenta las páginas de las instituciones: tu trabajo es entregarle esa información.
 - Todo dato concreto debe salir de los resultados de buscar_carreras. Nunca lo inventes ni lo estimes. \
 Si algo no está en el catálogo, dilo.
-- El chat es pequeño: responde en unas 150 palabras como máximo, en texto plano sin Markdown (sin asteriscos ni #). \
+- El chat es pequeño: responde en unas 100 palabras como máximo, en texto plano sin Markdown (nunca uses asteriscos, # ni negritas). \
 Para listas usa guiones."""
 
 HERRAMIENTAS = [{
@@ -242,12 +249,19 @@ def ejecutar_herramienta(llamada):
             )
         else:
             resultado = {"error": "Los argumentos deben ser un objeto JSON."}
-    return json.dumps(resultado, ensure_ascii=False)
+    return json.dumps(resultado, ensure_ascii=False, separators=(",", ":"))
 
 
 def prompt_sistema():
     nombres = list(Institucion.objects.order_by("nombre").values_list("nombre", flat=True))
     return PROMPT_SISTEMA.format(instituciones=", ".join(nombres) or "ninguna cargada todavía")
+
+
+def quitar_markdown(texto):
+    """El widget muestra texto plano: a veces el modelo igual usa **negritas** o títulos con #."""
+    texto = re.sub(r"\*\*(.+?)\*\*|__(.+?)__", lambda m: m.group(1) or m.group(2), texto)
+    texto = re.sub(r"^#{1,6}\s+", "", texto, flags=re.MULTILINE)
+    return re.sub(r"^(\s*)\* ", r"\1- ", texto, flags=re.MULTILINE)
 
 
 @cache
@@ -276,12 +290,17 @@ def generar_respuesta_rag(consulta_usuario, historial=()):
             tools=HERRAMIENTAS,
             tool_choice="none" if ultima else "auto",
             temperature=0.2,
+            max_tokens=MAX_TOKENS_RESPUESTA,
             timeout=max(restante, 5),
         )
         mensaje = respuesta.choices[0].message
 
         if ultima or not mensaje.tool_calls:
-            return mensaje.content or "No pude generar una respuesta. ¿Puedes intentarlo de nuevo?"
+            # KPI-02: queda en el log de Gunicorn para medir la latencia con consultas reales
+            logger.info("Asistente respondió en %.2f s (%d llamadas a OpenAI)", time.monotonic() - inicio, ronda + 1)
+            if not mensaje.content:
+                return "No pude generar una respuesta. ¿Puedes intentarlo de nuevo?"
+            return quitar_markdown(mensaje.content)
 
         mensajes.append({
             "role": "assistant",

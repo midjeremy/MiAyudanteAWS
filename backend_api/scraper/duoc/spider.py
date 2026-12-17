@@ -157,6 +157,17 @@ class DuocSpider(SitemapSpider):
         'LOG_LEVEL': 'WARNING',
     }
 
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        # KPI-01 (ID 54): carreras publicadas en el sitemap, aunque después su página no se pueda leer
+        self.inventario = set()
+
+    def sitemap_filter(self, entries):
+        for entry in entries:
+            if re.search(self.sitemap_rules[0][0], entry.get('loc', '')):
+                self.inventario.add(entry['loc'])
+            yield entry
+
     def parse_carrera(self, response):
         # El menú de cada carrera enlaza a las escuelas; Scrapy descarta las URL ya visitadas
         for href in set(response.css('a[href*="/escuela/"]::attr(href)').getall()):
