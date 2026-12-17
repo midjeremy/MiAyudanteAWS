@@ -236,6 +236,10 @@ CloudShell$ bash simulacro_cp13.sh 2>&1 | tee cp13.log
    - en el `.env` de la EC2, cambia `DB_HOST` al endpoint de `miayudante-db-restaurada`;
    - reinicia los servicios con `sudo systemctl restart gunicorn`;
    - corre `prueba_humo.sh mi-ayudante.cl`.
+   - **Ley 21.719:** la copia trae de vuelta las cuentas eliminadas después de su fecha. Si la base vieja todavía
+     se puede leer, elimina en la restaurada las cuentas que ya no estaban en la vieja; elimina también las que se
+     pidieron por `privacidad@mi-ayudante.cl` después de la fecha de la copia. Después corre
+     `purgar_cuentas_inactivas`.
 4. **Comprobar:** inicia sesión con una cuenta de prueba y revisa el catálogo, los favoritos y el último resultado
    del test.
 5. **Después:**
@@ -311,8 +315,25 @@ EC2$ ../venv/bin/python manage.py exportar_resultados_anonimos --salida /tmp/res
   ```bash
   EC2$ ../venv/bin/python manage.py purgar_cuentas_inactivas --simular    # solo informa cuántas se borrarían
   ```
-- **Brecha de seguridad:** contén el incidente (rota los secretos, [runbook 12](#12-rotar-secretos)), registra qué
-  datos y a quiénes afectó, y avisa a la Agencia y a las personas afectadas en los plazos de la ley.
+- **Reclamo ante la Agencia:** si una persona reclama ante la Agencia de Protección de Datos Personales, la persona
+  responsable de privacidad reúne la solicitud original, la respuesta y las fechas, y contesta a la Agencia.
+- **Brecha de seguridad** (acceso no autorizado, filtración, pérdida o alteración de datos personales). La
+  coordina la persona responsable de privacidad ([`cumplimiento/RESPONSABLE_PRIVACIDAD.md`](../cumplimiento/RESPONSABLE_PRIVACIDAD.md))
+  con el Líder Cloud:
+  1. **Guarda la evidencia antes de tocar nada:** copia los logs de Nginx y Gunicorn de la EC2
+     (`/var/log/nginx/`, `journalctl -u gunicorn`) y saca un snapshot manual de RDS.
+  2. **Contén el incidente:** rota los secretos ([runbook 12](#12-rotar-secretos)), cierra el acceso que se usó y,
+     si hace falta, revoca las sesiones.
+  3. **Evalúa:** qué datos (revisa [`cumplimiento/REGISTRO_TRATAMIENTO.md`](../cumplimiento/REGISTRO_TRATAMIENTO.md)),
+     de cuántas personas, desde cuándo, y si hay riesgo para ellas.
+  4. **Avisa a la Agencia** por su canal oficial, sin dilaciones indebidas, si hay un riesgo razonable para los
+     derechos de las personas. Incluye qué pasó, qué datos, cuántas personas y qué se hizo.
+  5. **Avisa a las personas afectadas** por correo, en lenguaje claro, cuando la brecha puede afectarlas: qué
+     pasó, qué datos, qué hicimos y qué pueden hacer (por ejemplo, cambiar su contraseña). Es obligatorio si hay
+     datos de menores de 14 años, datos sensibles o datos económicos; Mi Ayudante no guarda ninguno de esos, pero
+     igual se avisa si hay riesgo.
+  6. **Registra** el incidente (fecha, alcance, medidas, avisos enviados) aunque no se haya notificado, y anota qué
+     se cambia para que no se repita.
 
 ---
 
