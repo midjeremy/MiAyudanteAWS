@@ -7,11 +7,13 @@
 // cuenta desde Perfil (supresión de la Ley 21.719), así que no deja datos en producción.
 // El asistente (CP-07 a CP-09) consume la cuenta de OpenAI: son 3 consultas por ejecución.
 // CP-11 a CP-14 no se prueban desde el navegador: ver scripts/e2e/README.md.
-const fs = require('fs');
+const fs = require('node:fs');
+const path = require('node:path');
 const { chromium } = require('playwright');
 
 const BASE = (process.argv[2] || 'https://mi-ayudante.cl').replace(/\/$/, '');
-const SALIDA = process.argv[3] || 'resultados_e2e.md';
+// El informe se escribe siempre en la carpeta actual: solo se toma el nombre del archivo, no una ruta
+const SALIDA = path.join(process.cwd(), path.basename(process.argv[3] || 'resultados_e2e.md'));
 const T = `${BASE}/templates`;
 const OFERTA_SIN_ARANCEL = 484;  // INACAP · Administración Gastronómica · La Serena · Diurna (sin arancel publicado)
 
@@ -28,7 +30,7 @@ async function caso(cp, nombre, fn) {
     registrar(cp, nombre, false, `Error: ${e.message.split('\n')[0]}`);
   }
 }
-const clp = n => '$' + Math.round(Number(n)).toLocaleString('es-CL').replace(/,/g, '.');
+const clp = n => '$' + Math.round(Number(n)).toLocaleString('es-CL').replaceAll(',', '.');
 
 async function ofertas(pagina, params) {
   const r = await pagina.request.get(`${BASE}/api/v1/ofertas/?page_size=200&${params}`);
@@ -47,7 +49,7 @@ async function preguntarAlAsistente(pagina, texto) {
   const mensajes = pagina.locator('.ai-message.conversacion');
   await pagina.waitForFunction(n => {
     const lista = document.querySelectorAll('.ai-message.conversacion');
-    return lista.length > n + 1 && !/^Escribiendo/.test(lista[lista.length - 1].textContent.trim());
+    return lista.length > n + 1 && !lista[lista.length - 1].textContent.trim().startsWith('Escribiendo');
   }, previos, { timeout: 60000 });
   const segundos = ((Date.now() - inicio) / 1000).toFixed(2);
   const respuesta = await mensajes.last().textContent();
@@ -60,12 +62,14 @@ async function responderTest(pagina, omitir = []) {
   for (const [i, nombre] of grupos.entries()) {
     if (omitir.includes(i + 1)) continue;
     // El radio está oculto y se marca con su etiqueta (escala Likert con estilo propio)
-    await pagina.locator(`label[for="${await pagina.locator(`input[name="${nombre}"][value="${(i % 5) + 1}"]`).getAttribute('id')}"]`).click();
+    const radio = pagina.locator(`input[name="${nombre}"][value="${(i % 5) + 1}"]`);
+    const id = await radio.getAttribute('id');
+    await pagina.locator(`label[for="${id}"]`).click();
   }
   return grupos.length;
 }
 
-(async () => {
+async function main() {
   const navegador = await chromium.launch();
   const contexto = await navegador.newContext({ locale: 'es-CL' });
   const p = await contexto.newPage();
@@ -95,8 +99,8 @@ async function responderTest(pagina, omitir = []) {
     return [n === 0 && aviso, `0 tarjetas y mensaje «No se encontraron carreras…» visible: ${aviso}`];
   });
 
-  const [inacap] = (await ofertas(p, 'institucion=inacap&q=Administraci%C3%B3n%20de%20Empresas')).filter(o => o.valor_anual);
-  const [duoc] = (await ofertas(p, 'institucion=duoc&q=Administraci%C3%B3n')).filter(o => o.valor_anual && o.valor_matricula);
+  const inacap = (await ofertas(p, 'institucion=inacap&q=Administraci%C3%B3n%20de%20Empresas')).find(o => o.valor_anual);
+  const duoc = (await ofertas(p, 'institucion=duoc&q=Administraci%C3%B3n')).find(o => o.valor_anual && o.valor_matricula);
 
   await caso('CP-03', 'Comparación de dos ofertas (INACAP y Duoc UC)', async () => {
     await p.goto(`${T}/comparar.php?clear_comp=1`);
@@ -118,7 +122,9 @@ async function responderTest(pagina, omitir = []) {
     await p.goto(`${T}/comparar.php`);
     const texto = await p.locator('main').innerText();
     const ok = /Sin información/i.test(texto) && !/\$0 CLP/.test(texto) && texto.includes(clp(duoc.valor_anual));
-    const fila = (texto.match(/Costo referencial\s+([^\n]+\n[^\n]+)/) || [, '?'])[1].replace(/\n/, ' · ');
+    const lineas = texto.split('\n').map(l => l.trim()).filter(Boolean);
+    const i = lineas.indexOf('Costo referencial');
+    const fila = i >= 0 ? lineas.slice(i + 1, i + 3).join(' · ') : '?';
     await p.goto(`${T}/comparar.php?clear_comp=1`);
     return [ok, `oferta ${OFERTA_SIN_ARANCEL} (sin arancel) junto a la ${duoc.id}: el comparador muestra «${fila}»`];
   });
@@ -158,7 +164,7 @@ async function responderTest(pagina, omitir = []) {
     // 1) El navegador no envía el formulario: marca las preguntas obligatorias sin responder
     await p.click('#formulario-test [type=submit]');
     const invalidas = await p.locator('#formulario-test input[type=radio]:invalid').evaluateAll(
-      els => [...new Set(els.map(e => e.name))].length);
+      els => new Set(els.map(e => e.name)).size);
     const sinResultado = (await p.locator('#titulo-resultado').count()) === 0;
     // 2) Aunque se salte la validación del navegador, el servidor no calcula y dice cuáles faltan
     await p.locator('#formulario-test').evaluate(f => { f.noValidate = true; });
@@ -225,10 +231,16 @@ async function responderTest(pagina, omitir = []) {
     `# Pruebas E2E CP-01 a CP-10`, '',
     `Sitio: ${BASE} · Fecha: ${fecha} · Resultado: ${ok} de ${resultados.length} OK`, '',
     '| Caso | Prueba | Resultado | Evidencia |', '|---|---|---|---|',
-    ...resultados.map(r => `| ${r.cp} | ${r.nombre} | ${r.ok ? 'OK' : 'FALLA'} | ${r.evidencia.replace(/\|/g, '/').replace(/\n/g, ' ')} |`),
+    ...resultados.map(r => `| ${r.cp} | ${r.nombre} | ${r.ok ? 'OK' : 'FALLA'} | ${r.evidencia.replaceAll('|', '/').replaceAll('\n', ' ')} |`),
     '', `Cuenta de prueba de CP-05: ${cuentaBorrada}.`, '',
   ].join('\n');
   fs.writeFileSync(SALIDA, md);
   console.log(`\n${ok}/${resultados.length} OK → ${SALIDA}`);
-  process.exit(ok === resultados.length ? 0 : 1);
-})();
+  process.exitCode = ok === resultados.length ? 0 : 1;
+}
+
+main().catch(error => {
+  // Por ejemplo, el sitio no responde: se termina con error en vez de quedar esperando con el navegador abierto
+  console.error(error);
+  process.exit(1);
+});

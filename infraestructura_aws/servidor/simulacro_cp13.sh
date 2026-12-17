@@ -24,8 +24,8 @@ DOMINIO=mi-ayudante.cl
 EIP=13.216.6.45
 
 ahora() { date -u +%s; }
-hora() { date -u -d "@$1" '+%H:%M:%S UTC'; }
-minutos() { awk -v s="$1" 'BEGIN { if (s >= 3600) printf "%d h %02d min", s / 3600, (s % 3600) / 60; else printf "%d min %02d s", s / 60, s % 60 }'; }
+hora() { local segundos=$1; date -u -d "@$segundos" '+%H:%M:%S UTC'; }
+minutos() { local segundos=$1; awk -v s="$segundos" 'BEGIN { if (s >= 3600) printf "%d h %02d min", s / 3600, (s % 3600) / 60; else printf "%d min %02d s", s / 60, s % 60 }'; }
 paso() { echo; echo "[$(date -u '+%H:%M:%S')] $*"; }
 
 limpiar() {
@@ -33,7 +33,7 @@ limpiar() {
   ids=$(aws ec2 describe-instances --filters "Name=tag:Name,Values=$ETIQUETA" \
         "Name=instance-state-name,Values=pending,running,stopping,stopped" \
         --query 'Reservations[].Instances[].InstanceId' --output text)
-  if [ -n "$ids" ]; then
+  if [[ -n "$ids" ]]; then
     aws ec2 terminate-instances --instance-ids $ids >/dev/null && echo "  Instancia(s) terminada(s): $ids"
   fi
   if aws rds describe-db-instances --db-instance-identifier "$DB_SIM" >/dev/null 2>&1; then
@@ -43,7 +43,7 @@ limpiar() {
   echo "  Listo. Producción no se modificó."
 }
 
-if [ "${1:-}" = "--limpiar" ]; then limpiar; exit 0; fi
+if [[ "${1:-}" = "--limpiar" ]]; then limpiar; exit 0; fi
 
 # Si algo falla a mitad de camino, quedan recursos del simulacro: se avisa cómo borrarlos
 trap 'echo; echo "El simulacro se detuvo antes de terminar. Para borrar lo creado: bash $0 --limpiar"' ERR
@@ -100,9 +100,9 @@ T_EC2=$(ahora); echo "  EC2 encendida en $(minutos $((T_EC2 - T0))) · IP tempor
 
 paso "Esperando que la base restaurada esté disponible (suele tardar 10 a 20 min)"
 # (el waiter de la CLI se rinde a los 30 min; aquí se espera hasta que el RTO ya no se pueda cumplir)
-until [ "$(aws rds describe-db-instances --db-instance-identifier "$DB_SIM" \
-          --query 'DBInstances[0].DBInstanceStatus' --output text)" = available ]; do
-  [ $(( $(ahora) - T0 )) -gt 5400 ] && { echo "  La base no quedó disponible en 90 min"; exit 1; }
+until [[ "$(aws rds describe-db-instances --db-instance-identifier "$DB_SIM" \
+          --query 'DBInstances[0].DBInstanceStatus' --output text)" == available ]]; do
+  [[ $(( $(ahora) - T0 )) -gt 5400 ]] && { echo "  La base no quedó disponible en 90 min"; exit 1; }
   sleep 30
 done
 T_RDS=$(ahora); echo "  RDS disponible en $(minutos $((T_RDS - T0)))"
@@ -115,13 +115,16 @@ until "${C[@]}" -o /dev/null "$URL/health/deep" -w '%{http_code}' | grep -q 200;
 T_ARRIBA=$(ahora)
 
 fallas=0
-revisar() { if [ "$2" = ok ]; then echo "  OK    $1 · $3"; else echo "  FALLA $1 · $3"; fallas=$((fallas + 1)); fi; }
+revisar() {
+  local caso=$1 resultado=$2 detalle=$3
+  if [[ $resultado == ok ]]; then echo "  OK    $caso · $detalle"; else echo "  FALLA $caso · $detalle"; fallas=$((fallas + 1)); fi
+}
 
 # (a) catálogo: ofertas por institución iguales a producción (el ETL no corre durante el simulacro)
 for inst in inacap duoc; do
   sim=$("${C[@]}" "$URL/api/v1/ofertas/?page_size=1&institucion=$inst" | python3 -c 'import json,sys; print(json.load(sys.stdin)["count"])')
   prod=$(curl -s --max-time 30 "$URL/api/v1/ofertas/?page_size=1&institucion=$inst" | python3 -c 'import json,sys; print(json.load(sys.stdin)["count"])')
-  [ "$sim" = "$prod" ] && r=ok || r=falla
+  [[ "$sim" = "$prod" ]] && r=ok || r=falla
   revisar "(a) catálogo $inst" $r "$sim ofertas restauradas, $prod en producción"
 done
 
@@ -134,7 +137,7 @@ revisar "(b) asistente" $r "$(echo "$resp" | cut -c1-140)"
 # (c) comparador: /health/deep compara dos ofertas en menos de 2 s
 salud=$("${C[@]}" "$URL/health/deep")
 ms=$(echo "$salud" | python3 -c 'import json,sys; d=json.load(sys.stdin); print(d["milisegundos"] if d["estado"]=="ok" else 99999)')
-[ "$ms" -lt 2000 ] && r=ok || r=falla
+[[ "$ms" -lt 2000 ]] && r=ok || r=falla
 revisar "(c) comparador" $r "$salud"
 
 # (d) HTTPS con certificado válido para el dominio (curl valida la cadena y el nombre)
@@ -149,7 +152,7 @@ correo="cp13-$(date +%s)@mi-ayudante.cl"; clave="Cp13-$(openssl rand -hex 6)!"
 token=$("${C[@]}" -X POST "$URL/api/v1/auth/login/" -H 'Content-Type: application/json' \
   -d "{\"correo\":\"$correo\",\"password\":\"$clave\"}" | python3 -c 'import json,sys; print(json.load(sys.stdin).get("access",""))' 2>/dev/null || true)
 perfil=$("${C[@]}" -o /dev/null -w '%{http_code}' "$URL/api/v1/auth/perfil/" -H "Authorization: Bearer $token")
-[ -n "$token" ] && [ "$perfil" = 200 ] && r=ok || r=falla
+[[ -n "$token" ]] && [[ "$perfil" = 200 ]] && r=ok || r=falla
 revisar "(e) JWT" $r "login entrega token de acceso; /auth/perfil/ responde $perfil"
 
 T_FIN=$(ahora)
@@ -167,9 +170,9 @@ echo "EC2 desde AMI encendida     : +$(minutos $((T_EC2 - T0)))"
 echo "RDS restaurada disponible   : +$(minutos $((T_RDS - T0)))"
 echo "Sitio respondiendo          : +$(minutos $((T_ARRIBA - T0)))"
 echo "Verificaciones terminadas   : +$(minutos "$rto")"
-echo "RTO medido                  : $(minutos "$rto") (meta ≤ 60 min) → $([ $rto -le 3600 ] && echo CUMPLE || echo NO CUMPLE)"
-echo "RPO punto en el tiempo      : $(minutos "$rpo") (restaurado a $punto) → $([ $rpo -le 86400 ] && echo CUMPLE || echo NO CUMPLE)"
-echo "RPO con el snapshot diario  : $(minutos "$rpo_snap") (snapshot del $SNAP_FECHA) → $([ $rpo_snap -le 86400 ] && echo CUMPLE || echo NO CUMPLE)"
+echo "RTO medido                  : $(minutos "$rto") (meta ≤ 60 min) → $([[ $rto -le 3600 ]] && echo CUMPLE || echo NO CUMPLE)"
+echo "RPO punto en el tiempo      : $(minutos "$rpo") (restaurado a $punto) → $([[ $rpo -le 86400 ]] && echo CUMPLE || echo NO CUMPLE)"
+echo "RPO con el snapshot diario  : $(minutos "$rpo_snap") (snapshot del $SNAP_FECHA) → $([[ $rpo_snap -le 86400 ]] && echo CUMPLE || echo NO CUMPLE)"
 echo "Verificaciones con falla    : $fallas de 6"
 echo "========================================================="
 
