@@ -66,12 +66,10 @@ INACAP.
    DB_USER=postgres
    DB_PASSWORD=...
    DB_HOST=127.0.0.1
-   DB_PORT=5432
-   DB_SSLMODE=disable
    OPENAI_API_KEY=...        # solo para probar el asistente
    ```
 
-   En producción, además, `DOMINIO`, `AWS_STORAGE_BUCKET_NAME`, `AWS_USAR_ROL_INSTANCIA=True`, las variables
+   En producción, además, `DOMINIO`, `DB_SSLMODE=require`, `AWS_STORAGE_BUCKET_NAME`, `AWS_USAR_ROL_INSTANCIA=True`, las variables
    `SMTP_*` y `CORREO_ALERTAS`. El deploy escribe las que vienen de GitHub.
 
 3. **Backend**
