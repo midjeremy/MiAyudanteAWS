@@ -20,9 +20,10 @@ MAXIMO_IDS = 50
 INACAP_PRIMERO = Case(When(institucion__codigo__iexact='INACAP', then=0), default=1, output_field=IntegerField())
 
 
-# Letras con tilde y sus equivalentes sin tilde, para que «informatica» encuentre «Informática»
-_CON_TILDE = 'áéíóúàèìòùäëïöüâêîôûãõç'
-_SIN_TILDE = 'aeiouaeiouaeiouaeiouaoc'
+# Letras con tilde (y la ñ) y sus equivalentes sin tilde, para que «informatica» encuentre «Informática»
+# y «diseno» encuentre «Diseño»
+_CON_TILDE = 'áéíóúàèìòùäëïöüâêîôûãõçñ'
+_SIN_TILDE = 'aeiouaeiouaeiouaeiouaocn'
 
 
 def sin_tildes(campo):
