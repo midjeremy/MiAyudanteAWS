@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<!-- Página de error del sitio. Errores 500, 502, 503 y 504: una página PHP falló, o PHP o Django no respondieron a tiempo.
+     Es HTML sin PHP para que se vea aunque PHP o Django estén caídos. Nginx la muestra con error_page
+     (infraestructura_aws/servidor/nginx-miayudante-app.conf) y mantiene el código de error. -->
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Error del servidor - Mi Ayudante</title>
+    <link rel="icon" type="image/png" href="/static/img/Birrete.ico">
+    <link rel="stylesheet" href="/static/css/carreras.css">
+    <link rel="stylesheet" href="/static/css/404.css">
+    <link rel="stylesheet" href="/static/css/responsive.css">
+</head>
+<body class="portal-body">
+
+    <nav class="navbar">
+        <div class="nav-brand">
+            <span class="nav-logo-icon">🎓</span>
+            <div class="nav-logo-text">
+                <a href="/templates/index.php"><strong style="color: #000000;">Mi Ayudante</strong></a>
+                <span>Tu futuro, nuestra guía</span>
+            </div>
+        </div>
+        <ul class="nav-links">
+            <li><a href="/templates/index.php">Inicio</a></li>
+            <li><a href="/templates/carreras.php">Explorar carreras</a></li>
+            <li><a href="/templates/comparar.php">Comparar</a></li>
+            <li><a href="/templates/pages/test.php">Test vocacional</a></li>
+        </ul>
+    </nav>
+
+    <main class="pagina-error">
+        <p class="pagina-error-icono" aria-hidden="true">🛠️</p>
+        <h1>Tenemos un problema en este momento</h1>
+        <p>Algo falló de nuestro lado. Inténtalo de nuevo en unos minutos.</p>
+        <div class="pagina-error-acciones">
+            <a href="/templates/index.php" class="pagina-error-boton principal">Ir al inicio</a>
+            <a href="/templates/carreras.php" class="pagina-error-boton">Explorar carreras</a>
+        </div>
+    </main>
+
+    <footer class="footer">
+        <p>© Mi Ayudante</p>
+        <p>Plataforma de orientación para estudiantes</p>
+    </footer>
+
+</body>
+</html>
