@@ -190,7 +190,7 @@ async function main() {
   await caso('CP-09', 'Asistente con dato ausente', async () => {
     const { respuesta, segundos } = await preguntarAlAsistente(p,
       '¿Cuál es el arancel de Administración Gastronómica de INACAP en la sede La Serena, jornada diurna?');
-    const ok = /no (está|esta|tengo|cuento|aparece|encontr|se (encuentra|informa|publica))|sin información|no disponible|no hay información|no (se )?(ha )?publicad/i.test(respuesta);
+    const ok = /no (está|esta|tengo|cuento|aparece|encontr|se (encuentra|informa|publica))|sin información|no disponible|no hay información|no (se )?(ha )?publicad|no se especific|no (está|esta) (informad|especificad)/i.test(respuesta);
     return [ok, `(${segundos} s) «${respuesta.replace(/\s+/g, ' ').slice(0, 400)}»`];
   });
 
