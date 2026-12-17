@@ -287,6 +287,8 @@ foreach ($items_seleccionados as $idx => $item_sel) {
         'logo_text' => $es_duoc ? 'DuocUC' : 'inacap',
         'logo_class' => $es_duoc ? 'duoc-logo' : 'square-logo',
         'arancel' => $arancel['monto'],
+        // «$X CLP», o «Sin información» si no está publicado (antes mostraba «$0 CLP»)
+        'arancel_texto' => $arancel['monto'] > 0 ? $arancel['texto'] . ' CLP' : $arancel['texto'],
         'arancel_periodo' => $arancel['periodo'],
         'duracion_anos' => duracion_de_oferta($row),
         'duracion_publicada' => ($row['duracion_texto'] ?? '') ?: '-',
@@ -502,11 +504,11 @@ $carrera2 = $carreras_seleccionadas[1] ?? null;
                             </div>
                         </div>
                         <div class="feature-value">
-                            <strong>$<?= number_format($carrera1['arancel'], 0, ',', '.') ?> CLP</strong>
+                            <strong><?= htmlspecialchars($carrera1['arancel_texto']) ?></strong>
                             <span><?= htmlspecialchars($carrera1['arancel_periodo']) ?></span>
                         </div>
                         <div class="feature-value">
-                            <strong>$<?= number_format($carrera2['arancel'], 0, ',', '.') ?> CLP</strong>
+                            <strong><?= htmlspecialchars($carrera2['arancel_texto']) ?></strong>
                             <span><?= htmlspecialchars($carrera2['arancel_periodo']) ?></span>
                         </div>
                     </div>
