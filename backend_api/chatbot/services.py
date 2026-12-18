@@ -11,6 +11,7 @@ from django.conf import settings
 from django.db.models import Q
 from openai import OpenAI
 
+from scraper.api import ORDEN_CARRERA
 from scraper.models import Institucion, OfertaAcademica
 
 MODELO = "gpt-4o-mini"
@@ -194,8 +195,11 @@ def buscar_carreras(terminos=None, instituciones=None, sede="", jornada=""):
         patron = patron_flexible(jornada)
         ofertas = ofertas.filter(Q(jornada__tipo_jornada__iregex=patron) | Q(jornada__modalidad__iregex=patron))
 
+    # Orden alfabético por carrera (el mismo del catálogo): si hay más de MAX_OFERTAS_LEIDAS, el recorte no deja
+    # fuera a una institución entera por cómo se llama
     ofertas = list(
-        ofertas.order_by("institucion__nombre", "carrera__nombre_carrera", "sede__nombre_sede", "id")[:MAX_OFERTAS_LEIDAS]
+        ofertas.order_by(ORDEN_CARRERA, "institucion__codigo", "carrera__nombre_carrera", "sede__nombre_sede", "id")
+        [:MAX_OFERTAS_LEIDAS]
     )
 
     grupos = {}

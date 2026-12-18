@@ -1,5 +1,5 @@
 """API REST del catálogo para la capa BFF en PHP: filtra y pagina en el servidor."""
-from django.db.models import Case, CharField, Func, IntegerField, Q, Value, When
+from django.db.models import CharField, Func, Q, Value
 from django.db.models.functions import Lower
 from django.db.models.lookups import Contains
 from drf_spectacular.utils import extend_schema, extend_schema_view
@@ -16,10 +16,6 @@ from scraper.serializers import OfertaSerializer
 
 MAXIMO_IDS = 50
 
-# Los listados muestran primero las carreras de INACAP y después el resto de las instituciones por código
-INACAP_PRIMERO = Case(When(institucion__codigo__iexact='INACAP', then=0), default=1, output_field=IntegerField())
-
-
 # Letras con tilde (y la ñ) y sus equivalentes sin tilde, para que «informatica» encuentre «Informática»
 # y «diseno» encuentre «Diseño»
 _CON_TILDE = 'áéíóúàèìòùäëïöüâêîôûãõçñ'
@@ -34,6 +30,11 @@ def sin_tildes(campo):
 def quitar_tildes(texto):
     """Lo mismo que sin_tildes, pero para el texto que escribe el usuario."""
     return texto.lower().translate(str.maketrans(_CON_TILDE, _SIN_TILDE))
+
+
+# Los listados van en orden alfabético por carrera, sin poner una institución antes que otra: así ninguna
+# aparece primero por defecto y el catálogo no inclina la elección. A igual nombre, desempata el código.
+ORDEN_CARRERA = sin_tildes('carrera__nombre_carrera')
 
 
 def clave_sede(nombre):
@@ -53,7 +54,7 @@ class OfertasBaseView:
     queryset = OfertaAcademica.objects.select_related('institucion', 'carrera', 'sede', 'jornada').prefetch_related(
         'carrera__menciones'
     ).order_by(
-        INACAP_PRIMERO, 'institucion__codigo', 'carrera__nombre_carrera', 'sede__nombre_sede',
+        ORDEN_CARRERA, 'institucion__codigo', 'carrera__nombre_carrera', 'sede__nombre_sede',
         'jornada__tipo_jornada', 'id',
     )
 
