@@ -50,7 +50,7 @@ repositorio `midjeremy/MiAyudanteAWS`. El equipo trabaja de forma remota, sin of
 | 5.17 Información de autenticación | Implementado | Hash de contraseñas de Django; doble factor TOTP; códigos de recuperación con hash | — |
 | 5.18 Derechos de acceso | Parcial | Staff del admin limitado | Revisar cada semestre quién es staff y quién tiene acceso a AWS y GitHub |
 | 5.19 Seguridad en relaciones con proveedores | Parcial | Encargados identificados en `cumplimiento/ENCARGADOS.md` | Cerrar los pendientes de ese documento |
-| 5.20 Seguridad en los acuerdos con proveedores | Parcial | AWS, Brevo y Cloudflare con DPA (`cumplimiento/ENCARGADOS.md`); correo saliente movido de Gmail a Brevo | Firmar el DPA de OpenAI; mover el buzón de entrada a uno con DPA |
+| 5.20 Seguridad en los acuerdos con proveedores | Parcial | OpenAI, Brevo y Cloudflare con DPA; AWS como limitación aceptada (`cumplimiento/ENCARGADOS.md`); correo saliente movido de Gmail a Brevo | Mover el buzón de entrada a uno con DPA |
 | 5.21 Seguridad en la cadena de suministro TIC | Implementado | Dependencias fijadas con hash (`requirements-ci.lock`), `pip-audit --strict` en CI | — |
 | 5.22 Seguimiento de servicios de proveedores | Pendiente | — | Revisar cada semestre los cambios de términos de AWS, OpenAI y el proveedor de correo |
 | 5.23 Seguridad en servicios en la nube | Parcial | Terraform, IMDSv2, cifrado por defecto, buckets privados (`SEGURIDAD.md`) | CloudTrail queda listo para una cuenta propia (el Learner Lab lo bloquea) |
@@ -144,7 +144,7 @@ AWS opera los centros de datos. Su cumplimiento (ISO 27001, SOC 2) se puede desc
 
 ## Pendientes priorizados
 
-1. **Proveedores (5.20):** firmar el DPA de OpenAI y mover el buzón de entrada de Gmail a uno con DPA (`cumplimiento/ENCARGADOS.md`).
+1. **Proveedores (5.20):** mover el buzón de entrada de Gmail a uno con DPA (`cumplimiento/ENCARGADOS.md`). El DPA de OpenAI ya está firmado (17/12/2026).
 2. **Acceso privilegiado (8.2):** activar `ADMIN_EXIGIR_2FA=True`.
 3. **Política de seguridad (5.1, 5.10, 5.12, 6.2, 6.6, 6.7):** un documento de una página que cubra uso aceptable,
    clasificación, trabajo remoto y confidencialidad, aceptado por cada integrante.
