@@ -57,27 +57,27 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['accion'])) {
         volver_a_privacidad('error', 'La página expiró. Vuelve a intentarlo.');
     }
     if ($token === null) {
-        volver_a_privacidad('error', 'Tu sesión expiró. Cierra sesión e inicia de nuevo.');
+        sesion_expirada();
     }
 
     $accion = $_POST['accion'];
     if ($accion === 'editar_nombre') {
-        $r = api_solicitud('PATCH', '/api/v1/auth/perfil/', [
+        $r = api_con_sesion('PATCH', '/api/v1/auth/perfil/', [
             'nombre' => trim($_POST['nombre'] ?? ''),
             'apellidos' => trim($_POST['apellidos'] ?? ''),
-        ], $token);
+        ]);
         if ($r['codigo'] === 200) {
             $_SESSION['usuario'] = array_merge($_SESSION['usuario'], $r['datos']['usuario']);
             volver_a_privacidad('ok', 'Actualizamos tu nombre.');
         }
     } elseif ($accion === 'borrar_resultado') {
         $id_resultado = (int) ($_POST['resultado_id'] ?? 0);
-        $r = api_solicitud('DELETE', '/api/v1/auth/mis-datos/resultados/' . $id_resultado . '/', null, $token);
+        $r = api_con_sesion('DELETE', '/api/v1/auth/mis-datos/resultados/' . $id_resultado . '/');
         if ($r['codigo'] === 204) {
             volver_a_privacidad('ok', 'Eliminamos ese resultado del test.');
         }
     } elseif ($accion === 'eliminar_cuenta') {
-        $r = api_solicitud('DELETE', '/api/v1/auth/cuenta/', ['password' => $_POST['password'] ?? ''], $token);
+        $r = api_con_sesion('DELETE', '/api/v1/auth/cuenta/', ['password' => $_POST['password'] ?? '']);
         if ($r['codigo'] === 204) {
             // La cuenta y todos sus datos ya no existen: se cierra la sesión
             $_SESSION = [];
@@ -93,7 +93,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['accion'])) {
     }
 
     if ($r['codigo'] === 401) {
-        volver_a_privacidad('error', 'Tu sesión expiró. Cierra sesión e inicia de nuevo.');
+        // api_con_sesion ya intentó renovar el token: el de refresco también venció (más de 1 día)
+        sesion_expirada();
     }
     if ($r['codigo'] === 429) {
         volver_a_privacidad('error', 'Demasiados intentos. Espera un minuto e inténtalo de nuevo.');
@@ -107,9 +108,11 @@ unset($_SESSION['flash_privacidad']);
 // Datos actuales del titular: cuenta y resultados del test guardados
 $mis_datos = null;
 if ($token !== null) {
-    $r = api_solicitud('GET', '/api/v1/auth/mis-datos/', null, $token);
+    $r = api_con_sesion('GET', '/api/v1/auth/mis-datos/');
     if ($r['codigo'] === 200 && is_array($r['datos'])) {
         $mis_datos = $r['datos'];
+    } elseif ($r['codigo'] === 401) {
+        sesion_expirada();
     }
 }
 $resultados_test = $mis_datos['resultados_test'] ?? [];
@@ -166,7 +169,7 @@ function fecha_corta(?string $iso): string {
                 <div class="user-dropdown">
                     <a href="perfil.php" class="dropdown-item">Perfil</a>
                     <div class="dropdown-divider"></div>
-                    <a href="logout.php" class="dropdown-item logout-item">Cerrar sesión</a>
+                    <?= form_cerrar_sesion('dropdown-item logout-item') ?>
                 </div>
             </details>
         </div>
@@ -192,7 +195,7 @@ function fecha_corta(?string $iso): string {
 
                 <!-- [LEY 21.719] Rectificación: antes era un botón deshabilitado -->
                 <a href="#privacidad" class="btn-perfil btn-secundario">Editar mis datos</a>
-                <a href="logout.php" class="btn-perfil btn-salir">Cerrar sesión</a>
+                <?= form_cerrar_sesion('btn-perfil btn-salir') ?>
             </div>
         </aside>
 

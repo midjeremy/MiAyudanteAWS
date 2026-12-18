@@ -11,13 +11,11 @@ if (empty($_SESSION['usuario']) || empty($_SESSION['token_acceso'])) {
 if (empty($_SESSION['csrf_seguridad'])) {
     $_SESSION['csrf_seguridad'] = bin2hex(random_bytes(16));
 }
-$token = $_SESSION['token_acceso'];
-
-// El JWT venció (dura 1 hora): se pide iniciar sesión de nuevo
+// api_con_sesion renueva el token de acceso (1 hora) con el de refresco. Si aun así responde 401,
+// el de refresco también venció (1 día): se pide iniciar sesión de nuevo
 function sesion_vencida(array $r): void{
     if ($r['codigo'] === 401) {
-        header('Location: logout.php');
-        exit;
+        sesion_expirada();
     }
 }
 
@@ -39,7 +37,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if (!hash_equals($_SESSION['csrf_seguridad'], (string) ($_POST['csrf'] ?? ''))) {
         $error = 'La página expiró. Vuelve a intentarlo.';
     } elseif ($accion === 'activar') {
-        $r = api_post('/api/v1/auth/2fa/activar/', [], $token);
+        $r = api_con_sesion('POST', '/api/v1/auth/2fa/activar/', []);
         sesion_vencida($r);
         if ($r['codigo'] === 200) {
             // Se guarda mientras se confirma, para volver a mostrar el QR si el primer código falla
@@ -51,7 +49,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $error = mensaje_error($r, 'No pudimos generar el código QR. Inténtalo más tarde.');
         }
     } elseif ($accion === 'confirmar') {
-        $r = api_post('/api/v1/auth/2fa/confirmar/', ['codigo' => $codigo], $token);
+        $r = api_con_sesion('POST', '/api/v1/auth/2fa/confirmar/', ['codigo' => $codigo]);
         sesion_vencida($r);
         if ($r['codigo'] === 200) {
             unset($_SESSION['2fa_pendiente']);
@@ -62,7 +60,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     } elseif ($accion === 'cancelar') {
         unset($_SESSION['2fa_pendiente']);
     } elseif ($accion === 'desactivar') {
-        $r = api_post('/api/v1/auth/2fa/desactivar/', ['codigo' => $codigo], $token);
+        $r = api_con_sesion('POST', '/api/v1/auth/2fa/desactivar/', ['codigo' => $codigo]);
         sesion_vencida($r);
         if ($r['codigo'] === 200) {
             $aviso = 'Desactivaste la verificación en dos pasos. Ahora solo se pide tu contraseña.';
@@ -73,7 +71,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 }
 
 // Estado actual (después de procesar el formulario)
-$perfil = api_solicitud('GET', '/api/v1/auth/perfil/', null, $token);
+$perfil = api_con_sesion('GET', '/api/v1/auth/perfil/');
 sesion_vencida($perfil);
 $activo = !empty($perfil['datos']['doble_factor_activo']);
 if ($activo) {

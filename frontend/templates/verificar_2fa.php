@@ -126,9 +126,9 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
                     <p class="register-redirect">
                         ¿No tienes tu teléfono? Escribe uno de tus <strong>códigos de recuperación</strong> (cada uno sirve una sola vez).
                     </p>
-                    <p class="register-redirect">
-                        <a href="logout.php">Cancelar e iniciar sesión con otra cuenta</a>
-                    </p>
+                    <div class="register-redirect">
+                        <?= form_cerrar_sesion('enlace-salir', 'Cancelar e iniciar sesión con otra cuenta') ?>
+                    </div>
                 <?php endif; ?>
             </div>
         </div>
