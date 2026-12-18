@@ -9,7 +9,7 @@ recibe, qué contrato lo cubre y qué falta.
 | Encargado | Qué hace | Datos que recibe | Contrato | Estado |
 |---|---|---|---|---|
 | Amazon Web Services | Aloja la EC2, la base RDS, S3 y los respaldos (`us-east-1`) | Todos los de la base, logs y respaldos | AWS Customer Agreement + AWS Data Processing Addendum (DPA), con cláusulas contractuales tipo | **Limitación aceptada:** el DPA se aplica solo a toda cuenta de AWS, pero la del Learner Lab es de AWS Academy; queda a nombre del equipo al trasladar a una cuenta propia |
-| OpenAI | Genera las respuestas del asistente (`gpt-4o-mini`) | Texto de los mensajes y del historial de la conversación, sin identificar a la persona | Términos de la API + Data Processing Addendum de OpenAI | **Pendiente (dueño de la cuenta):** firmar el DPA en línea y anotar la fecha abajo |
+| OpenAI | Genera las respuestas del asistente (`gpt-4o-mini`) | Texto de los mensajes y del historial de la conversación, sin identificar a la persona | Términos de la API + Data Processing Addendum de OpenAI | **Cubierto** desde el 17/12/2026 (DPA firmado por ambas partes) |
 | Brevo (Sendinblue SAS) | Envía los correos de recuperación de contraseña por SMTP (`smtp-relay.brevo.com`) | Correo, nombre y código de un solo uso | Términos de uso de Brevo, que incluyen su Data Processing Agreement (RGPD) | **Cubierto** desde que el deploy usa sus credenciales SMTP (reemplaza a Gmail) |
 | Cloudflare | Recibe los correos a `privacidad@`, `contacto@` y `alertas@` (Email Routing) y los reenvía | Correo, nombre y lo que la persona escriba | Términos de Cloudflare + Customer DPA, que se aplica solo a toda cuenta | **Cubierto** (aceptar el DPA en el panel si lo pide) |
 | Google (Gmail) | Buzón donde llegan los correos reenviados por Cloudflare | Lo mismo que Cloudflare | Términos de una cuenta personal de Gmail, **sin** acuerdo de encargado | **Brecha conocida:** mover el buzón a uno con DPA (ver abajo) |
@@ -49,11 +49,12 @@ Antes de dar por cubierto a un proveedor, revisar que su contrato o DPA diga:
   es público y no agrega nombre, correo ni identificador de cuenta. Mi Ayudante no guarda los mensajes.
 - **Qué hace OpenAI con ellos (API):** no los usa para entrenar modelos y puede conservarlos hasta 30 días para
   detectar abusos, después los borra.
-- **Acción del equipo:**
-  1. Quien es dueño de la organización de OpenAI que emite `OPENAI_API_KEY` firma el **Data Processing
-     Addendum** desde el sitio de OpenAI (formulario en línea).
-  2. Guardar la copia firmada en la carpeta del informe y anotar aquí la fecha.
-  3. Opcional: pedir *Zero Data Retention* si la organización es elegible, para que no se guarden ni los 30 días.
+- **Contrato:** **Data Processing Addendum** de OpenAI (v.010126) firmado el **17/12/2026** por ambas partes
+  (DocuSign), con OpenAI OpCo, LLC, porque el cliente no está en el Espacio Económico Europeo. Lo firmó la persona
+  con el rol de Product Owner, dueña de la organización de OpenAI que emite `OPENAI_API_KEY`.
+- **Dónde está la copia:** en la carpeta del informe, no en este repositorio (tiene datos de quien firma).
+- **Pendiente opcional:** pedir *Zero Data Retention* si la organización es elegible, para que no se guarden ni los
+  30 días.
 
 ## Brevo (correo saliente)
 
@@ -88,3 +89,4 @@ Antes de dar por cubierto a un proveedor, revisar que su contrato o DPA diga:
 |---|---|
 | 17/12/2026 | Primera versión: AWS, OpenAI y Google identificados; DPA de OpenAI y correo con DPA pendientes. |
 | 18/12/2026 | Correo saliente de Gmail a Brevo (con DPA); se agregan Cloudflare y el buzón de entrada; AWS como limitación aceptada del Learner Lab. |
+| 18/12/2026 | DPA de OpenAI firmado (vigente desde el 17/12/2026): OpenAI pasa a «Cubierto». |
