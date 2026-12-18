@@ -1,5 +1,6 @@
 from decimal import Decimal
 
+from scraper.models import Carrera, Institucion, Jornada, OfertaAcademica, Sede
 from scraper.test_api import ApiCatalogoTests
 
 
@@ -15,12 +16,18 @@ class ApiCarrerasTests(ApiCatalogoTests):
         self.assertEqual(diseno['duracion_texto'], '8 semestres')
         self.assertEqual(diseno['duracion_meses'], {'min': 48, 'max': 48})
 
-    def test_inacap_aparece_primero(self):
-        for ruta in ('/api/v1/carreras/', '/api/v1/ofertas/'):
-            codigos = [fila['institucion_codigo'] for fila in self.cliente.get(ruta).data['results']]
-            self.assertEqual(codigos[0], 'INACAP', ruta)
-            self.assertEqual(codigos, sorted(codigos, key=lambda codigo: codigo != 'INACAP'), ruta)
-            self.assertIn('DUOC', codigos, ruta)
+    def test_orden_alfabetico_sin_institucion_primero(self):
+        # Una carrera de Duoc que empieza con «Á» va antes que las de INACAP: manda el nombre, no la institución,
+        # y la tilde no la manda al final
+        duoc = Institucion.objects.get(codigo='DUOC')
+        analisis = Carrera.objects.create(nombre_carrera='Análisis de Datos', institucion=duoc, duracion_semestres=8)
+        OfertaAcademica.objects.create(institucion=duoc, carrera=analisis, sede=Sede.objects.get(nombre_sede='San Joaquín'),
+                                       jornada=Jornada.objects.get(tipo_jornada='Diurna'), matricula_clp=138000)
+        esperado = ['Análisis de Datos', 'Contador Público', 'Diseño Gráfico']
+        carreras = [fila['carrera'] for fila in self.cliente.get('/api/v1/carreras/').data['results']]
+        self.assertEqual(carreras, esperado)
+        ofertas = [fila['carrera'] for fila in self.cliente.get('/api/v1/ofertas/').data['results']]
+        self.assertEqual(list(dict.fromkeys(ofertas)), esperado)
 
     def test_filtros_se_aplican_a_las_ofertas(self):
         datos = self.cliente.get('/api/v1/carreras/?modalidad=presencial&institucion=duoc').data
