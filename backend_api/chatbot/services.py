@@ -20,11 +20,13 @@ MAX_RONDAS_BUSQUEDA = 4
 TIEMPO_MAXIMO = 40
 MAX_OFERTAS_LEIDAS = 400
 # KPI-02 (latencia < 3,5 s): lo que devuelve buscar_carreras se le vuelve a enviar al modelo, así que cada carrera y
-# sede de más alarga la segunda llamada. Con 12 carreras y 8 sedes alcanza para comparar y responder en ~100 palabras.
-MAX_CARRERAS = 12
-MAX_SEDES = 8
-# Tope de la respuesta: ~100 palabras en español son ~200 tokens; generar texto es lo que más demora
-MAX_TOKENS_RESPUESTA = 350
+# sede de más alarga la segunda llamada. Con 10 carreras y 6 sedes (más el total de sedes) alcanza para comparar.
+MAX_CARRERAS = 10
+MAX_SEDES = 6
+# Tope de la respuesta: ~80 palabras en español son ~160 tokens; generar texto es lo que más demora
+MAX_TOKENS_RESPUESTA = 300
+# Se envía en vez de omitir el campo: si falta, el modelo tiende a completarlo de memoria (p. ej. "dura 2 años")
+SIN_DATO = "no informado en el catálogo"
 
 logger = logging.getLogger(__name__)
 
@@ -45,15 +47,17 @@ Instituciones del catálogo: {instituciones}.
 
 Reglas:
 - Ante cualquier pregunta sobre carreras, aranceles, matrículas, sedes, jornadas o duración, usa buscar_carreras antes de responder. \
-Puedes llamarla varias veces, por ejemplo una vez por institución o con otros términos si no encuentras resultados.
+Haz todas las búsquedas que necesites en el mismo turno, llamando a la herramienta varias veces a la vez \
+(por ejemplo, una por institución al comparar). Solo vuelve a buscar si no encontraste resultados.
 - Si la persona cuenta sus gustos o intereses (por ejemplo, "me gusta crear programas"), deduce qué carreras se relacionan \
 (en ese caso informática, programación, desarrollo de software, ciberseguridad) y búscalas.
 - Cuando pidan comparar, compara tú con los datos obtenidos: carreras disponibles, duración, aranceles, matrícula, jornadas y sedes. \
 Señala las diferencias concretas y termina con una sugerencia breve según lo que contó la persona.
 - No le pidas a la persona que revise por su cuenta las páginas de las instituciones: tu trabajo es entregarle esa información.
 - Todo dato concreto debe salir de los resultados de buscar_carreras. Nunca lo inventes ni lo estimes. \
-Si algo no está en el catálogo, dilo.
-- El chat es pequeño: responde en unas 100 palabras como máximo, en texto plano sin Markdown (nunca uses asteriscos, # ni negritas). \
+Si un campo dice "no informado en el catálogo" o algo no está en el catálogo (puntajes, sueldos, empleabilidad, becas, \
+fechas, acreditación u otras instituciones), dilo en vez de dar una cifra.
+- El chat es pequeño: responde en unas 80 palabras como máximo, en texto plano sin Markdown (nunca uses asteriscos, # ni negritas). \
 Para listas usa guiones."""
 
 HERRAMIENTAS = [{
@@ -142,10 +146,8 @@ def rango_clp(valores):
 
 def resumir_carrera(grupo):
     resumen = {"institucion": grupo["institucion"], "carrera": grupo["carrera"]}
-    if grupo["duracion"]:
-        resumen["duracion"] = f"{grupo['duracion']} semestres"
-    if grupo["titulo"]:
-        resumen["titulo"] = grupo["titulo"]
+    resumen["duracion"] = f"{grupo['duracion']} semestres" if grupo["duracion"] else SIN_DATO
+    resumen["titulo"] = grupo["titulo"] or SIN_DATO
     if grupo["menciones"]:
         resumen["menciones"] = grupo["menciones"]
 
@@ -158,6 +160,8 @@ def resumir_carrera(grupo):
     for nombre, valores in grupo["costos"].items():
         if valores:
             resumen[nombre] = rango_clp(valores)
+    if not any(grupo["costos"].values()):
+        resumen["aranceles"] = SIN_DATO
     return resumen
 
 
