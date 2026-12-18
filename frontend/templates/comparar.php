@@ -311,6 +311,7 @@ $carrera2 = $carreras_seleccionadas[1] ?? null;
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Comparar Carreras - Mi Ayudante</title>
+    <link rel="icon" type="image/png"  href="/static/img/Birrete.ico">
     <link rel="stylesheet" href="../static/css/comparar.css">
     <link rel="stylesheet" href="../static/css/responsive.css">
     <link rel="stylesheet" href="../static/css/chat.css">
@@ -616,7 +617,6 @@ $carrera2 = $carreras_seleccionadas[1] ?? null;
 
                 <div class="bottom-actions">
                     <button class="btn-outline" onclick="window.location.href='carreras.php'">← Volver a resultados</button>
-                    <button class="btn-primary">⭐ Ver recomendaciones</button>
                 </div>
 
                 <?php else: ?>
