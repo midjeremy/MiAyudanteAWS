@@ -21,11 +21,11 @@ repositorio `midjeremy/MiAyudanteAWS`. El equipo trabaja de forma remota, sin of
 
 | Tema | Controles | Implementado | Parcial | Pendiente | Heredado | No aplica |
 |---|---|---|---|---|---|---|
-| 5. Organizacionales | 37 | 15 | 15 | 5 | 0 | 2 |
+| 5. Organizacionales | 37 | 16 | 14 | 5 | 0 | 2 |
 | 6. Personas | 8 | 0 | 3 | 4 | 0 | 1 |
 | 7. Físicos | 14 | 0 | 1 | 1 | 11 | 1 |
 | 8. Tecnológicos | 34 | 17 | 13 | 1 | 1 | 2 |
-| **Total** | **93** | **32** | **32** | **11** | **12** | **6** |
+| **Total** | **93** | **33** | **31** | **11** | **12** | **6** |
 
 ## 5. Controles organizacionales
 
@@ -50,7 +50,7 @@ repositorio `midjeremy/MiAyudanteAWS`. El equipo trabaja de forma remota, sin of
 | 5.17 Información de autenticación | Implementado | Hash de contraseñas de Django; doble factor TOTP; códigos de recuperación con hash | — |
 | 5.18 Derechos de acceso | Parcial | Staff del admin limitado | Revisar cada semestre quién es staff y quién tiene acceso a AWS y GitHub |
 | 5.19 Seguridad en relaciones con proveedores | Parcial | Encargados identificados en `cumplimiento/ENCARGADOS.md` | Cerrar los pendientes de ese documento |
-| 5.20 Seguridad en los acuerdos con proveedores | Parcial | OpenAI, Brevo y Cloudflare con DPA; AWS como limitación aceptada (`cumplimiento/ENCARGADOS.md`); correo saliente movido de Gmail a Brevo | Mover el buzón de entrada a uno con DPA |
+| 5.20 Seguridad en los acuerdos con proveedores | Implementado | OpenAI, Brevo y Cloudflare con DPA; AWS y el buzón de entrada en Gmail como limitaciones aceptadas con medidas que compensan (`cumplimiento/ENCARGADOS.md`) | — |
 | 5.21 Seguridad en la cadena de suministro TIC | Implementado | Dependencias fijadas con hash (`requirements-ci.lock`), `pip-audit --strict` en CI | — |
 | 5.22 Seguimiento de servicios de proveedores | Pendiente | — | Revisar cada semestre los cambios de términos de AWS, OpenAI y el proveedor de correo |
 | 5.23 Seguridad en servicios en la nube | Parcial | Terraform, IMDSv2, cifrado por defecto, buckets privados (`SEGURIDAD.md`) | CloudTrail queda listo para una cuenta propia (el Learner Lab lo bloquea) |
@@ -144,10 +144,9 @@ AWS opera los centros de datos. Su cumplimiento (ISO 27001, SOC 2) se puede desc
 
 ## Pendientes priorizados
 
-1. **Proveedores (5.20):** mover el buzón de entrada de Gmail a uno con DPA (`cumplimiento/ENCARGADOS.md`). El DPA de OpenAI ya está firmado (17/12/2026).
-2. **Acceso privilegiado (8.2):** activar `ADMIN_EXIGIR_2FA=True`.
-3. **Política de seguridad (5.1, 5.10, 5.12, 6.2, 6.6, 6.7):** un documento de una página que cubra uso aceptable,
+1. **Acceso privilegiado (8.2):** activar `ADMIN_EXIGIR_2FA=True`.
+2. **Política de seguridad (5.1, 5.10, 5.12, 6.2, 6.6, 6.7):** un documento de una página que cubra uso aceptable,
    clasificación, trabajo remoto y confidencialidad, aceptado por cada integrante.
-4. **Incidentes (5.24, 5.25, 5.28):** un procedimiento único con criterios y recolección de evidencia.
-5. **Fuga de datos y vulnerabilidades (8.8, 8.12):** activar Dependabot, *secret scanning* y *push protection*.
-6. **Altas y bajas del equipo (5.11, 5.18, 6.5):** lista de salida y revisión semestral de accesos.
+3. **Incidentes (5.24, 5.25, 5.28):** un procedimiento único con criterios y recolección de evidencia.
+4. **Fuga de datos y vulnerabilidades (8.8, 8.12):** activar Dependabot, *secret scanning* y *push protection*.
+5. **Altas y bajas del equipo (5.11, 5.18, 6.5):** lista de salida y revisión semestral de accesos.

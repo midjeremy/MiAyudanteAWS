@@ -12,7 +12,7 @@ recibe, qué contrato lo cubre y qué falta.
 | OpenAI | Genera las respuestas del asistente (`gpt-4o-mini`) | Texto de los mensajes y del historial de la conversación, sin identificar a la persona | Términos de la API + Data Processing Addendum de OpenAI | **Cubierto** desde el 17/12/2026 (DPA firmado por ambas partes) |
 | Brevo (Sendinblue SAS) | Envía los correos de recuperación de contraseña por SMTP (`smtp-relay.brevo.com`) | Correo, nombre y código de un solo uso | Términos de uso de Brevo, que incluyen su Data Processing Agreement (RGPD) | **Cubierto** desde que el deploy usa sus credenciales SMTP (reemplaza a Gmail) |
 | Cloudflare | Recibe los correos a `privacidad@`, `contacto@` y `alertas@` (Email Routing) y los reenvía | Correo, nombre y lo que la persona escriba | Términos de Cloudflare + Customer DPA, que se aplica solo a toda cuenta | **Cubierto** (aceptar el DPA en el panel si lo pide) |
-| Google (Gmail) | Buzón donde llegan los correos reenviados por Cloudflare | Lo mismo que Cloudflare | Términos de una cuenta personal de Gmail, **sin** acuerdo de encargado | **Brecha conocida:** mover el buzón a uno con DPA (ver abajo) |
+| Google (Gmail) | Buzón donde llegan los correos reenviados por Cloudflare | Lo mismo que Cloudflare | Términos de una cuenta personal de Gmail, **sin** acuerdo de encargado | **Limitación aceptada** (18/12/2026): volumen mínimo y borrado tras responder (ver abajo) |
 
 ## Qué tiene que cubrir el contrato con cada encargado
 
@@ -79,9 +79,15 @@ Antes de dar por cubierto a un proveedor, revisar que su contrato o DPA diga:
 
 - Cloudflare Email Routing recibe lo que llega a `@mi-ayudante.cl` y lo reenvía a un buzón de Gmail. Cloudflare
   queda cubierto por su DPA; el buzón de Gmail personal no.
-- **Para cerrarlo:** mover el buzón a uno con acuerdo de encargado, por ejemplo Google Workspace con el dominio
-  (incluye el *Cloud Data Processing Addendum*) o Zoho Mail. Mientras tanto, la persona responsable de privacidad
-  borra del buzón las solicitudes ya respondidas después de anotarlas en su registro.
+- **Decisión (18/12/2026): limitación aceptada.** Por el buzón solo pasan solicitudes de derechos y avisos, con un
+  volumen mínimo. Cambiar los registros MX antes de la defensa arriesga cortar el correo de alarmas (`alertas@`).
+- **Medidas que compensan:**
+  - la persona responsable de privacidad borra del buzón cada solicitud apenas la responde y la anota en su registro;
+  - la cuenta de Gmail que recibe el reenvío debe tener la verificación en dos pasos activada;
+  - los correos con códigos de recuperación salen por Brevo directo a cada persona y no pasan por ese buzón.
+- **Cómo cerrarla en una operación real:** mover el buzón a uno con acuerdo de encargado, por ejemplo Google
+  Workspace con el dominio (incluye el *Cloud Data Processing Addendum*) o Zoho Mail, y probar después la
+  suscripción de las alarmas a `alertas@`.
 
 ## Registro de cambios
 
@@ -90,3 +96,4 @@ Antes de dar por cubierto a un proveedor, revisar que su contrato o DPA diga:
 | 17/12/2026 | Primera versión: AWS, OpenAI y Google identificados; DPA de OpenAI y correo con DPA pendientes. |
 | 18/12/2026 | Correo saliente de Gmail a Brevo (con DPA); se agregan Cloudflare y el buzón de entrada; AWS como limitación aceptada del Learner Lab. |
 | 18/12/2026 | DPA de OpenAI firmado (vigente desde el 17/12/2026): OpenAI pasa a «Cubierto». |
+| 18/12/2026 | Buzón de entrada en Gmail como limitación aceptada, con medidas que compensan. |
