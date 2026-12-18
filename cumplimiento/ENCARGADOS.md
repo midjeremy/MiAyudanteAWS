@@ -1,16 +1,18 @@
 # Encargados del tratamiento y transferencia internacional
 
-Proveedores que tratan datos personales por cuenta de Mi Ayudante (Ley N.° 21.719). Todos están en Estados Unidos,
-así que cada uno es además una **transferencia internacional de datos**. Para cada uno se registra qué datos
+Proveedores que tratan datos personales por cuenta de Mi Ayudante (Ley N.° 21.719). Todos están fuera de Chile
+(Estados Unidos o la Unión Europea), así que cada uno es además una **transferencia internacional de datos**. Para cada uno se registra qué datos
 recibe, qué contrato lo cubre y qué falta.
 
 ## Resumen
 
 | Encargado | Qué hace | Datos que recibe | Contrato | Estado |
 |---|---|---|---|---|
-| Amazon Web Services | Aloja la EC2, la base RDS, S3 y los respaldos (`us-east-1`) | Todos los de la base, logs y respaldos | AWS Customer Agreement + AWS Data Processing Addendum (DPA), con cláusulas contractuales tipo | **Parcial:** la cuenta del Learner Lab es de AWS Academy, no del equipo |
-| OpenAI | Genera las respuestas del asistente (`gpt-4o-mini`) | Texto de los mensajes y del historial de la conversación, sin identificar a la persona | Términos de la API + Data Processing Addendum de OpenAI | **Pendiente:** firmar el DPA desde la cuenta dueña de la clave |
-| Google (Gmail) | Envía los correos de recuperación de contraseña por SMTP | Correo, nombre y código de un solo uso | Términos de una cuenta personal de Gmail, **sin** acuerdo de encargado | **Brecha:** hay que migrar a un servicio con DPA |
+| Amazon Web Services | Aloja la EC2, la base RDS, S3 y los respaldos (`us-east-1`) | Todos los de la base, logs y respaldos | AWS Customer Agreement + AWS Data Processing Addendum (DPA), con cláusulas contractuales tipo | **Limitación aceptada:** el DPA se aplica solo a toda cuenta de AWS, pero la del Learner Lab es de AWS Academy; queda a nombre del equipo al trasladar a una cuenta propia |
+| OpenAI | Genera las respuestas del asistente (`gpt-4o-mini`) | Texto de los mensajes y del historial de la conversación, sin identificar a la persona | Términos de la API + Data Processing Addendum de OpenAI | **Pendiente (dueño de la cuenta):** firmar el DPA en línea y anotar la fecha abajo |
+| Brevo (Sendinblue SAS) | Envía los correos de recuperación de contraseña por SMTP (`smtp-relay.brevo.com`) | Correo, nombre y código de un solo uso | Términos de uso de Brevo, que incluyen su Data Processing Agreement (RGPD) | **Cubierto** desde que el deploy usa sus credenciales SMTP (reemplaza a Gmail) |
+| Cloudflare | Recibe los correos a `privacidad@`, `contacto@` y `alertas@` (Email Routing) y los reenvía | Correo, nombre y lo que la persona escriba | Términos de Cloudflare + Customer DPA, que se aplica solo a toda cuenta | **Cubierto** (aceptar el DPA en el panel si lo pide) |
+| Google (Gmail) | Buzón donde llegan los correos reenviados por Cloudflare | Lo mismo que Cloudflare | Términos de una cuenta personal de Gmail, **sin** acuerdo de encargado | **Brecha conocida:** mover el buzón a uno con DPA (ver abajo) |
 
 ## Qué tiene que cubrir el contrato con cada encargado
 
@@ -53,22 +55,36 @@ Antes de dar por cubierto a un proveedor, revisar que su contrato o DPA diga:
   2. Guardar la copia firmada en la carpeta del informe y anotar aquí la fecha.
   3. Opcional: pedir *Zero Data Retention* si la organización es elegible, para que no se guarden ni los 30 días.
 
-## Google (Gmail)
+## Brevo (correo saliente)
 
 - **Qué se envía:** el correo y el nombre de la persona, y un código de un solo uso, cuando pide recuperar la
-  contraseña (`backend_api/Recuperacion_email/views.py`, `SMTP_HOST` por defecto `smtp.gmail.com`).
-- **Problema:** una cuenta personal de Gmail con contraseña de aplicación no tiene acuerdo de encargado. Google
-  actúa con sus términos de consumidor.
-- **Opciones, de mejor a peor:**
-  1. **Amazon SES** en una cuenta propia: queda bajo el mismo DPA de AWS y no suma un encargado. En el Learner Lab
-     SES suele estar restringido, por eso hoy se usa Gmail.
-  2. **Google Workspace** con el dominio `mi-ayudante.cl`: incluye el *Cloud Data Processing Addendum*.
-  3. Otro proveedor de correo transaccional que ofrezca DPA.
-- Basta con cambiar `SMTP_HOST`, `SMTP_USUARIO` y `SMTP_CLAVE` (secretos de GitHub) y probar con
-  `manage.py probar_correo`.
+  contraseña (`backend_api/Recuperacion_email/views.py`). También los avisos internos a `alertas@`.
+- **Contrato:** Sendinblue SAS (París, Francia). Su *Data Processing Agreement* forma parte de los términos de uso
+  y cumple el RGPD de la Unión Europea, que exige lo mismo que la lista de arriba. Guardar una copia del DPA vigente
+  (sitio legal de Brevo) en la carpeta del informe.
+- **Por qué Brevo:** la cuenta personal de Gmail que se usaba antes no tiene acuerdo de encargado, Amazon SES está
+  restringido en el Learner Lab y Brevo es gratis hasta 300 correos al día.
+- **Configuración** (la hace quien administra Cloudflare y GitHub):
+  1. Crear la cuenta de Brevo del proyecto y, en *Senders, Domains*, agregar `mi-ayudante.cl`.
+  2. Copiar en Cloudflare › DNS los registros que entrega Brevo (código de verificación TXT y los DKIM), en modo
+     *DNS only*. Agregar el remitente `alertas@mi-ayudante.cl`.
+  3. En *SMTP & API* generar una clave SMTP.
+  4. En GitHub › Settings › Secrets and variables › Actions: variable `SMTP_HOST` = `smtp-relay.brevo.com`;
+     secretos `SMTP_USUARIO` = el login SMTP que muestra Brevo y `SMTP_CLAVE` = la clave SMTP.
+  5. Desplegar y probar en la EC2: `../venv/bin/python manage.py probar_correo`.
+  6. Revocar la contraseña de aplicación de Gmail que se usaba antes.
+
+## Cloudflare y el buzón de entrada
+
+- Cloudflare Email Routing recibe lo que llega a `@mi-ayudante.cl` y lo reenvía a un buzón de Gmail. Cloudflare
+  queda cubierto por su DPA; el buzón de Gmail personal no.
+- **Para cerrarlo:** mover el buzón a uno con acuerdo de encargado, por ejemplo Google Workspace con el dominio
+  (incluye el *Cloud Data Processing Addendum*) o Zoho Mail. Mientras tanto, la persona responsable de privacidad
+  borra del buzón las solicitudes ya respondidas después de anotarlas en su registro.
 
 ## Registro de cambios
 
 | Fecha | Cambio |
 |---|---|
 | 17/12/2026 | Primera versión: AWS, OpenAI y Google identificados; DPA de OpenAI y correo con DPA pendientes. |
+| 18/12/2026 | Correo saliente de Gmail a Brevo (con DPA); se agregan Cloudflare y el buzón de entrada; AWS como limitación aceptada del Learner Lab. |

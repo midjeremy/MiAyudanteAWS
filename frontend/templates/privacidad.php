@@ -1,10 +1,10 @@
 <?php
 // [LEY 21.719] ARCHIVO NUEVO. Deber de información y transparencia: Política de privacidad.
-// Al cambiar el texto, subir VERSION y avisar a Fernanda para que suba VERSION_POLITICA en
+// Al cambiar el texto, subir VERSION y también VERSION_POLITICA en
 // backend_api/usuarios/privacidad.py (así se pide aceptar de nuevo la nueva versión).
 session_start();
-const VERSION = '2026-12';
-const FECHA = '17 de diciembre de 2026';
+const VERSION = '2026-12-18';
+const FECHA = '18 de diciembre de 2026';
 $con_sesion = isset($_SESSION['usuario']);
 ?>
 <!DOCTYPE html>
@@ -80,10 +80,11 @@ $con_sesion = isset($_SESSION['usuario']);
         <ul>
             <li><strong>Amazon Web Services</strong> (Estados Unidos): aloja la plataforma y la base de datos.</li>
             <li><strong>OpenAI</strong> (Estados Unidos): procesa los mensajes que escribes al asistente para responderte. Mi Ayudante no guarda esos mensajes ni envía a OpenAI tu nombre, correo o cuenta. OpenAI no los usa para entrenar sus modelos y puede conservarlos hasta 30 días para detectar abusos. Por eso te pedimos no escribir datos personales en el chat.</li>
-            <li><strong>Google</strong> (Estados Unidos): su servicio de correo (Gmail) envía los códigos para recuperar tu contraseña, así que recibe tu correo y tu nombre.</li>
+            <li><strong>Brevo</strong> (Francia, Unión Europea): envía los correos con los códigos para recuperar tu contraseña, así que recibe tu correo y tu nombre.</li>
+            <li><strong>Cloudflare</strong> (Estados Unidos) y <strong>Google</strong> (Estados Unidos): si nos escribes a privacidad@mi-ayudante.cl, Cloudflare recibe el correo y lo reenvía al buzón del equipo, que está en Gmail.</li>
         </ul>
         <p>
-            Los tres actúan como encargados del tratamiento: reciben solo los datos necesarios para prestarnos su
+            Todos actúan como encargados del tratamiento: reciben solo los datos necesarios para prestarnos su
             servicio. Al estar fuera de Chile, se trata de transferencias internacionales de datos.
         </p>
 

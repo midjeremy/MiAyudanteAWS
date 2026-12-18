@@ -5,7 +5,7 @@ Se cambian aquí cuando cambie la política de privacidad o los plazos acordados
 
 # Versión vigente de la política de privacidad publicada en el sitio. Al cambiar el texto de la
 # política se sube la versión: los usuarios con una versión anterior deben aceptarla de nuevo.
-VERSION_POLITICA = '2026-12'
+VERSION_POLITICA = '2026-12-18'
 
 # Art. 16 quáter: desde los 14 años el adolescente puede consentir por sí mismo el tratamiento
 # de sus datos (no sensibles). Las cuentas se crean solo desde esa edad; los menores de 14 usan

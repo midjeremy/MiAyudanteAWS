@@ -318,8 +318,8 @@ EC2$ ../venv/bin/python manage.py exportar_resultados_anonimos --salida /tmp/res
 - **Reclamo ante la Agencia:** si una persona reclama ante la Agencia de Protección de Datos Personales, la persona
   responsable de privacidad reúne la solicitud original, la respuesta y las fechas, y contesta a la Agencia.
 - **Brecha de seguridad** (acceso no autorizado, filtración, pérdida o alteración de datos personales). La
-  coordina la persona responsable de privacidad ([`cumplimiento/RESPONSABLE_PRIVACIDAD.md`](../cumplimiento/RESPONSABLE_PRIVACIDAD.md))
-  con el Líder Cloud:
+  coordina la persona responsable de privacidad, que es el Líder Cloud
+  ([`cumplimiento/RESPONSABLE_PRIVACIDAD.md`](../cumplimiento/RESPONSABLE_PRIVACIDAD.md)), con el/la jefe/a de proyecto:
   1. **Guarda la evidencia antes de tocar nada:** copia los logs de Nginx y Gunicorn de la EC2
      (`/var/log/nginx/`, `journalctl -u gunicorn`) y saca un snapshot manual de RDS.
   2. **Contén el incidente:** rota los secretos ([runbook 12](#12-rotar-secretos)), cierra el acceso que se usó y,

@@ -32,7 +32,8 @@ jobs:
         env:
           DOMINIO: ${{ vars.DOMINIO }}
           # Correo saliente (SMTP). Settings > Secrets and variables > Actions > Secrets: SMTP_USUARIO y SMTP_CLAVE
-          # (contraseña de aplicación de Gmail). SMTP_HOST es opcional (Variables); por defecto smtp.gmail.com.
+          # (login y clave SMTP de Brevo, que tiene DPA). SMTP_HOST va en Variables: smtp-relay.brevo.com.
+          # Sin esa variable se usa smtp.gmail.com, solo para no cortar el correo mientras se migra.
           SMTP_USUARIO: ${{ secrets.SMTP_USUARIO }}
           SMTP_CLAVE: ${{ secrets.SMTP_CLAVE }}
           SMTP_HOST: ${{ vars.SMTP_HOST }}
