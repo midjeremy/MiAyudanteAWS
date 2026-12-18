@@ -8,10 +8,11 @@ los derechos de los titulares en plazo y a notificar las brechas, así que algui
 
 | Rol | Persona | Desde |
 |---|---|---|
-| Responsable de privacidad | **Por designar** | |
-| Suplente (vacaciones, ausencias) | **Por designar** | |
+| Responsable de privacidad | Líder Cloud del equipo | 18/12/2026 |
+| Suplente (vacaciones, ausencias) | Jefe/a de proyecto | 18/12/2026 |
 
-La designación la acuerda el equipo y se anota aquí con la fecha. Si cambia, se actualiza esta tabla y el acceso
+La designación la acordó el equipo el 18/12/2026. Aquí se anota el rol y no el nombre porque el repositorio es
+público; quién ocupa cada rol consta en el acta del equipo. Si cambia, se actualiza esta tabla y el acceso
 al buzón.
 
 ## Qué hace
@@ -21,7 +22,7 @@ al buzón.
    de **30 días corridos** (prorrogable una vez por 30 días, avisando antes a la persona), con el procedimiento del
    [runbook 11](../infraestructura_aws/RUNBOOKS.md#11-solicitudes-de-la-ley-21719). Anota cada solicitud en el
    registro de abajo.
-3. **Coordina la respuesta a una brecha** con el Líder Cloud: decide si hay que notificar a la Agencia y a las
+3. **Coordina la respuesta a una brecha** con el/la jefe/a de proyecto: decide si hay que notificar a la Agencia y a las
    personas, y redacta los avisos ([runbook 11](../infraestructura_aws/RUNBOOKS.md#11-solicitudes-de-la-ley-21719)).
 4. **Mantiene al día** la política de privacidad (`frontend/templates/privacidad.php`), el
    [registro de tratamiento](REGISTRO_TRATAMIENTO.md) y la [lista de encargados](ENCARGADOS.md). Revisa los PR
@@ -33,7 +34,8 @@ al buzón.
 
 - El buzón `privacidad@mi-ayudante.cl` (y el suplente).
 - Una cuenta staff del admin de Django **con doble factor**, para verificar y eliminar cuentas.
-- No necesita acceso a AWS: lo técnico lo hace el Líder Cloud.
+- Acceso a AWS y a la EC2, que ya tiene como Líder Cloud: así contiene una brecha sin esperar a otra persona.
+- El suplente necesita el buzón y la cuenta staff, no AWS.
 
 ## Registro de solicitudes
 

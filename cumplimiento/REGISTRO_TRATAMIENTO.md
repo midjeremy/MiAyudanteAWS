@@ -18,12 +18,13 @@ al menos una vez por semestre.
 | T3 | Resultados del test Ikigai | Respuestas y puntajes por dimensión y área | Guardar y mostrar el resultado del test | Consentimiento | Hasta que la persona los borre, elimine la cuenta o se purgue | AWS |
 | T4 | Carreras guardadas | Ofertas guardadas y fecha | Mostrarlas al volver | Consentimiento | Hasta que la persona las quite o elimine la cuenta | AWS |
 | T5 | Doble factor | Secreto TOTP, hashes de los códigos de recuperación | Proteger la cuenta | Consentimiento (la persona lo activa) | Hasta desactivarlo o eliminar la cuenta | AWS |
-| T6 | Recuperación de contraseña | Correo, nombre, hash del código, intentos | Restablecer el acceso | Consentimiento | El código vence a los 10 minutos; el registro se borra con la cuenta | AWS, Google |
+| T6 | Recuperación de contraseña | Correo, nombre, hash del código, intentos | Restablecer el acceso | Consentimiento | El código vence a los 10 minutos; el registro se borra con la cuenta | AWS, Brevo |
 | T7 | Sesiones (JWT) | Identificador del token, usuario, vencimiento | Mantener y cerrar sesiones | Consentimiento (ejecución del servicio pedido) | Hasta que vence el token (limpieza cada hora) | AWS |
 | T8 | Mensajes al asistente | Texto que escribe la persona y el historial de la conversación | Responder la consulta | Consentimiento (uso voluntario) | No se guardan en Mi Ayudante; OpenAI hasta 30 días | OpenAI, AWS (tránsito) |
 | T9 | Seguridad del servicio | Dirección IP | Prevenir abusos y fuerza bruta | Interés legítimo | Registro de accesos de Nginx: 14 días. Contadores de intentos: 1 a 15 minutos | AWS |
 | T10 | Copias de respaldo | Todo lo anterior que esté en la base | Recuperar el servicio tras una falla | Interés legítimo | Respaldo diario: 7 días. Snapshot previo al despliegue: los 3 últimos | AWS |
 | T11 | Indicadores (KPI-04) | Intento anónimo: identificador aleatorio, fechas, si había sesión | Medir el uso del test | No es dato personal (no se vincula a una persona) | Indefinido | AWS |
+| T12 | Solicitudes de derechos por correo | Correo, nombre y lo que la persona escriba a `privacidad@` | Responder el derecho ejercido | Obligación legal (responder en plazo) | Hasta responder y anotar la solicitud en el registro de `RESPONSABLE_PRIVACIDAD.md`; luego se borra del buzón | Cloudflare, Google |
 
 Ninguna actividad trata **datos sensibles** ni toma **decisiones automatizadas** sobre la
 persona: el test es autoexploración y el asistente solo recomienda carreras del catálogo.
@@ -64,7 +65,7 @@ persona: el test es autoexploración y el asistente solo recomienda carreras del
 ### T6. Recuperación de contraseña
 
 - **Dónde:** modelo `Recuperacion_email.CodigoRecuperacion` (solo el hash del código).
-- El correo con el código sale por el SMTP de Gmail (`SMTP_HOST`, por defecto `smtp.gmail.com`).
+- El correo con el código sale por el SMTP de Brevo (`SMTP_HOST` = `smtp-relay.brevo.com`), encargado con DPA.
 - **Mejora pendiente:** los registros de códigos usados o vencidos se quedan hasta que se borra la cuenta. Conviene
   borrarlos a las 24 horas con una tarea programada, igual que `flushexpiredtokens`.
 

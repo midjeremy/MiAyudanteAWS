@@ -15,24 +15,24 @@ repositorio `midjeremy/MiAyudanteAWS`. El equipo trabaja de forma remota, sin of
 - **Heredado:** lo cumple AWS dentro del modelo de responsabilidad compartida (centros de datos, hardware).
 - **No aplica:** no corresponde al alcance; se dice por qué.
 
-**Última revisión:** 17/12/2026.
+**Última revisión:** 18/12/2026.
 
 ## Resumen
 
 | Tema | Controles | Implementado | Parcial | Pendiente | Heredado | No aplica |
 |---|---|---|---|---|---|---|
-| 5. Organizacionales | 37 | 14 | 15 | 6 | 0 | 2 |
+| 5. Organizacionales | 37 | 15 | 15 | 5 | 0 | 2 |
 | 6. Personas | 8 | 0 | 3 | 4 | 0 | 1 |
 | 7. Físicos | 14 | 0 | 1 | 1 | 11 | 1 |
 | 8. Tecnológicos | 34 | 17 | 13 | 1 | 1 | 2 |
-| **Total** | **93** | **31** | **32** | **12** | **12** | **6** |
+| **Total** | **93** | **32** | **32** | **11** | **12** | **6** |
 
 ## 5. Controles organizacionales
 
 | Control | Estado | Cómo se cumple / evidencia | Próximo paso |
 |---|---|---|---|
 | 5.1 Políticas de seguridad de la información | Parcial | `infraestructura_aws/SEGURIDAD.md`, `RUNBOOKS.md`, política de privacidad | Escribir una política de seguridad corta (1 página) aprobada por el equipo |
-| 5.2 Roles y responsabilidades | Parcial | Líder Cloud (alarmas, AWS); responsable de privacidad (`cumplimiento/RESPONSABLE_PRIVACIDAD.md`) | Designar a las personas y anotar quién es dueño de cada área |
+| 5.2 Roles y responsabilidades | Implementado | Líder Cloud (alarmas, AWS) y responsable de privacidad, con jefe/a de proyecto de suplente (`cumplimiento/RESPONSABLE_PRIVACIDAD.md`, designados el 18/12/2026) | — |
 | 5.3 Segregación de funciones | Parcial | Cambios a `main` solo por PR con CI (README, *Flujo de cambios*) | Exigir revisión de otra persona en la protección de la rama `main` |
 | 5.4 Responsabilidades de la dirección | Parcial | El equipo y el profesor guía revisan el avance | Que el equipo apruebe la política de 5.1 y esta matriz |
 | 5.5 Contacto con las autoridades | Parcial | Runbook 11: aviso de brechas a la Agencia de Protección de Datos Personales | Anotar el canal oficial de la Agencia y del CSIRT de Gobierno en el runbook |
@@ -50,7 +50,7 @@ repositorio `midjeremy/MiAyudanteAWS`. El equipo trabaja de forma remota, sin of
 | 5.17 Información de autenticación | Implementado | Hash de contraseñas de Django; doble factor TOTP; códigos de recuperación con hash | — |
 | 5.18 Derechos de acceso | Parcial | Staff del admin limitado | Revisar cada semestre quién es staff y quién tiene acceso a AWS y GitHub |
 | 5.19 Seguridad en relaciones con proveedores | Parcial | Encargados identificados en `cumplimiento/ENCARGADOS.md` | Cerrar los pendientes de ese documento |
-| 5.20 Seguridad en los acuerdos con proveedores | Pendiente | AWS cubierto por su DPA (cuenta de AWS Academy) | Firmar el DPA de OpenAI; reemplazar Gmail por un servicio con DPA |
+| 5.20 Seguridad en los acuerdos con proveedores | Parcial | AWS, Brevo y Cloudflare con DPA (`cumplimiento/ENCARGADOS.md`); correo saliente movido de Gmail a Brevo | Firmar el DPA de OpenAI; mover el buzón de entrada a uno con DPA |
 | 5.21 Seguridad en la cadena de suministro TIC | Implementado | Dependencias fijadas con hash (`requirements-ci.lock`), `pip-audit --strict` en CI | — |
 | 5.22 Seguimiento de servicios de proveedores | Pendiente | — | Revisar cada semestre los cambios de términos de AWS, OpenAI y el proveedor de correo |
 | 5.23 Seguridad en servicios en la nube | Parcial | Terraform, IMDSv2, cifrado por defecto, buckets privados (`SEGURIDAD.md`) | CloudTrail queda listo para una cuenta propia (el Learner Lab lo bloquea) |
@@ -144,7 +144,7 @@ AWS opera los centros de datos. Su cumplimiento (ISO 27001, SOC 2) se puede desc
 
 ## Pendientes priorizados
 
-1. **Proveedores (5.20):** firmar el DPA de OpenAI y sacar el correo de Gmail (`cumplimiento/ENCARGADOS.md`).
+1. **Proveedores (5.20):** firmar el DPA de OpenAI y mover el buzón de entrada de Gmail a uno con DPA (`cumplimiento/ENCARGADOS.md`).
 2. **Acceso privilegiado (8.2):** activar `ADMIN_EXIGIR_2FA=True`.
 3. **Política de seguridad (5.1, 5.10, 5.12, 6.2, 6.6, 6.7):** un documento de una página que cubra uso aceptable,
    clasificación, trabajo remoto y confidencialidad, aceptado por cada integrante.
