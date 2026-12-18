@@ -81,3 +81,54 @@ class DisponibilidadTests(SimpleTestCase):
         r = reporte_disponibilidad.calcular(cw, 'i-123', t0, t0 + timedelta(hours=6))
         self.assertEqual((r['ventana'], r['disponibles'], r['no_disponibles']), (60, 50, 10))
         self.assertEqual(r['tasa'], 83.33)
+
+    def test_separa_caidas_de_minutos_sin_dato_al_encender_o_apagar(self):
+        t0 = datetime(2026, 12, 5, 14, 0, tzinfo=tz.utc)
+        cw = mock.Mock()
+
+        def estadisticas(**kw):
+            if kw['Namespace'] == 'AWS/EC2':  # Dos sesiones de 60 minutos: 14:00 y 18:00
+                return {'Datapoints': [{'Timestamp': t0 + timedelta(hours=h, minutes=5 * i), 'SampleCount': 5}
+                                       for h in (0, 4) for i in range(12)]}
+            puntos = []
+            for h in (0, 4):
+                inicio = t0 + timedelta(hours=h)
+                # Arranque: el monitor empieza al minuto 4 y deja de medir 3 minutos antes del final
+                puntos += [{'Timestamp': inicio + timedelta(minutes=m), 'Minimum': 1} for m in range(4, 57)]
+            # Primera sesión: 2 minutos caída (HealthDeep 0) y 3 sin dato a mitad de sesión
+            for m in (20, 21):
+                puntos[m - 4]['Minimum'] = 0
+            del puntos[26:29]  # minutos 30, 31 y 32 sin dato
+            # Segunda sesión: un minuto caído durante el arranque cuenta igual como caída
+            puntos.append({'Timestamp': t0 + timedelta(hours=4, minutes=2), 'Minimum': 0})
+            return {'Datapoints': puntos}
+
+        cw.get_metric_statistics.side_effect = estadisticas
+        r = reporte_disponibilidad.calcular(cw, 'i-123', t0, t0 + timedelta(hours=6))
+        self.assertEqual(r['ventana'], 120)
+        self.assertEqual(r['sesiones'], 2)
+        self.assertEqual(r['caidas'], 3)
+        self.assertEqual(r['sin_dato_interior'], 3)
+        # Sin dato en los bordes: 4 + 3 en la primera sesión y 3 + 3 en la segunda (su minuto 2 es caída)
+        self.assertEqual(r['sin_dato_borde'], 13)
+        self.assertEqual(r['disponibles'], 120 - 3 - 3 - 13)
+        self.assertEqual(r['ventana_efectiva'], 107)
+        self.assertEqual(r['tasa_efectiva'], round(101 / 107 * 100, 2))
+        self.assertEqual([n for *_, n in r['tramos_caidas']], [2, 1])
+
+    def test_el_comando_muestra_las_dos_cifras_y_el_detalle(self):
+        t0 = datetime(2026, 12, 5, 14, 0, tzinfo=tz.utc)
+        cw = mock.Mock()
+        cw.get_metric_statistics.side_effect = lambda **kw: {'Datapoints': (
+            [{'Timestamp': t0 + timedelta(minutes=5 * i), 'SampleCount': 5} for i in range(12)]
+            if kw['Namespace'] == 'AWS/EC2' else
+            [{'Timestamp': t0 + timedelta(minutes=m), 'Minimum': 1} for m in range(3, 60)]
+        )}
+        salida = StringIO()
+        with mock.patch('scraper.management.commands.reporte_disponibilidad.boto3.client', return_value=cw):
+            call_command('reporte_disponibilidad', '--instancia', 'i-123', '--desde', '2026-12-05',
+                         '--hasta', '2026-12-05', '--detalle', stdout=salida)
+        texto = salida.getvalue()
+        self.assertIn('Disponibilidad bruta: 95.0 %', texto)
+        self.assertIn('Disponibilidad sin arranque ni apagado (57 min): 100.0 % (cumple)', texto)
+        self.assertIn('Caídas: ninguno', texto)
