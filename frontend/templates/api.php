@@ -77,6 +77,50 @@ function api_con_sesion(string $metodo, string $ruta, ?array $datos = null): arr
     return $resultado;
 }
 
+// CSRF para los formularios sin token propio (login, registro y cerrar sesión): uno por sesión PHP.
+// Con SameSite=Lax otro sitio ya no puede enviar la cookie por POST; el token cubre lo demás
+// (subdominios, navegadores antiguos) y deja la protección explícita en el formulario.
+function csrf_token(): string{
+    if (empty($_SESSION['csrf'])) {
+        $_SESSION['csrf'] = bin2hex(random_bytes(32));
+    }
+    return $_SESSION['csrf'];
+}
+
+function csrf_campo(): string{
+    return '<input type="hidden" name="csrf" value="' . htmlspecialchars(csrf_token()) . '">';
+}
+
+function csrf_valido(): bool{
+    return !empty($_SESSION['csrf']) && hash_equals($_SESSION['csrf'], (string) ($_POST['csrf'] ?? ''));
+}
+
+// Revoca los JWT en Django y borra la sesión PHP. Antes cerrar sesión era un enlace GET (logout.php):
+// cualquier página o imagen externa podía cerrarle la sesión al usuario.
+function cerrar_sesion(): void{
+    if (!empty($_SESSION['token_refresco'])) {
+        // Sin esto los tokens seguían sirviendo hasta vencer (1 hora el de acceso, 1 día el de refresco)
+        api_con_sesion('POST', '/api/v1/auth/logout/', ['refresh' => $_SESSION['token_refresco']]);
+    }
+    $_SESSION = [];
+    if (session_status() === PHP_SESSION_ACTIVE) {
+        session_destroy();
+    }
+}
+
+// La sesión venció del todo (ni el token de refresco sirve): se cierra y se pide iniciar sesión de nuevo
+function sesion_expirada(): void{
+    cerrar_sesion();
+    header('Location: /templates/login.php?expirada=1');
+    exit;
+}
+
+// Botón «Cerrar sesión»: formulario POST con token CSRF (ver .form-salir en responsive.css)
+function form_cerrar_sesion(string $clase, string $texto = 'Cerrar sesión', string $accion = '/templates/logout.php'): string{
+    return '<form method="POST" action="' . htmlspecialchars($accion) . '" class="form-salir">' . csrf_campo()
+        . '<button type="submit" class="' . htmlspecialchars($clase) . '">' . htmlspecialchars($texto) . '</button></form>';
+}
+
 // [LEY 21.719] Mientras la cuenta no acepte la versión vigente de la política solo puede aceptarla, leerla,
 // ejercer sus derechos (perfil: ver, descargar, corregir o borrar sus datos) o cerrar sesión. El resto de
 // las páginas lleva a aceptar_politica.php. La API, por su parte, no guarda datos nuevos de esa cuenta.

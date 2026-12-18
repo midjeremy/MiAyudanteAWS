@@ -349,7 +349,7 @@ $carrera2 = $carreras_seleccionadas[1] ?? null;
                     <div class="user-dropdown">
                         <a href="perfil.php" class="dropdown-item">Perfil</a>
                         <div class="dropdown-divider"></div>
-                        <a href="logout.php" class="dropdown-item logout-item">Cerrar sesión</a>
+                        <?= form_cerrar_sesion('dropdown-item logout-item') ?>
                     </div>
                 </details>
             <?php else: ?>

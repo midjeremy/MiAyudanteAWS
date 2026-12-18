@@ -336,3 +336,44 @@ img {
         min-width: 44px;
     }
 }
+/* Cerrar sesión es un formulario POST con token CSRF (form_cerrar_sesion() en api.php): el botón se ve como
+   el enlace que reemplaza, en el menú del avatar y dentro de un texto */
+.form-salir {
+    display: contents;
+}
+
+.form-salir button.dropdown-item {
+    width: 100%;
+    text-align: left;
+    background: none;
+    border: 0;
+    font: inherit;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.form-salir button.dropdown-item:hover,
+.form-salir button.dropdown-item:focus-visible {
+    background-color: #ffeeef;
+    color: #b91c1c;
+}
+
+.form-salir button.btn-perfil {
+    font-family: inherit;
+}
+
+.form-salir button.enlace-salir {
+    display: inline;
+    padding: 0;
+    background: none;
+    border: 0;
+    font: inherit;
+    color: #6a0dad;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.form-salir button.enlace-salir:hover {
+    text-decoration: underline;
+}

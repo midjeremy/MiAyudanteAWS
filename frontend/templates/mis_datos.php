@@ -10,13 +10,12 @@ if (!isset($_SESSION['usuario']) || $token === null) {
     exit;
 }
 
-$r = api_solicitud('GET', '/api/v1/auth/mis-datos/', null, $token);
+// Si el token de acceso venció (1 hora), api_con_sesion lo renueva con el de refresco y repite la llamada
+$r = api_con_sesion('GET', '/api/v1/auth/mis-datos/');
 
 if ($r['codigo'] === 401) {
-    // El token venció: se pide iniciar sesión de nuevo
-    $_SESSION['flash_privacidad'] = ['tipo' => 'error', 'texto' => 'Tu sesión expiró. Cierra sesión e inicia de nuevo para descargar tus datos.'];
-    header('Location: perfil.php#privacidad');
-    exit;
+    // Ni el token de refresco sirve (más de 1 día): se pide iniciar sesión de nuevo
+    sesion_expirada();
 }
 if ($r['codigo'] !== 200 || !is_array($r['datos'])) {
     $_SESSION['flash_privacidad'] = ['tipo' => 'error', 'texto' => 'No pudimos preparar tus datos. Inténtalo más tarde.'];

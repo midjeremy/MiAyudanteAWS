@@ -9,6 +9,7 @@ $usuario = null;
 if (isset($_COOKIE[session_name()])) {
     session_start(['read_and_close' => true]);
     $usuario = $_SESSION['usuario'] ?? null;
+    $csrf = $_SESSION['csrf'] ?? '';   // la sesión se abre solo para leer: no se crea un token nuevo aquí
 }
 $avatar = !empty($usuario['avatar']) ? $usuario['avatar'] : '/static/img/gato-avatar.png';
 ?>
@@ -52,7 +53,15 @@ $avatar = !empty($usuario['avatar']) ? $usuario['avatar'] : '/static/img/gato-av
                     <div class="user-dropdown">
                         <a href="/templates/perfil.php" class="dropdown-item">Perfil</a>
                         <div class="dropdown-divider"></div>
-                        <a href="/templates/logout.php" class="dropdown-item logout-item">Cerrar sesión</a>
+                        <?php if (!empty($csrf)): ?>
+                            <form method="POST" action="/templates/logout.php" class="form-salir">
+                                <input type="hidden" name="csrf" value="<?= htmlspecialchars($csrf) ?>">
+                                <button type="submit" class="dropdown-item logout-item">Cerrar sesión</button>
+                            </form>
+                        <?php else: ?>
+                            <!-- Sin token en la sesión: logout.php pide confirmar con un botón -->
+                            <a href="/templates/logout.php" class="dropdown-item logout-item">Cerrar sesión</a>
+                        <?php endif; ?>
                     </div>
                 </details>
             <?php else: ?>
