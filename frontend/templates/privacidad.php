@@ -53,6 +53,11 @@ $con_sesion = isset($_SESSION['usuario']);
             qué datos personales tratamos, para qué y cómo puedes ejercer tus derechos, según la
             Ley N.° 21.719 de protección de datos personales.
         </p>
+        <p>
+            La Ley N.° 21.855 postergó la entrada en vigencia de la Ley N.° 21.719 hasta el 15 de octubre de 2027.
+            Aunque todavía no es exigible, Mi Ayudante ya aplica sus principios y derechos desde la fecha de esta
+            política, de forma voluntaria.
+        </p>
 
         <h2>1. Responsable</h2>
         <p>Equipo Mi Ayudante. Contacto: <a href="mailto:privacidad@mi-ayudante.cl">privacidad@mi-ayudante.cl</a>.</p>
@@ -110,7 +115,7 @@ $con_sesion = isset($_SESSION['usuario']);
         <p>
             Si no respondemos dentro del plazo o no estás de acuerdo con la respuesta, puedes presentar un reclamo
             ante la <strong>Agencia de Protección de Datos Personales</strong>, la autoridad encargada de velar por
-            el cumplimiento de la ley.
+            el cumplimiento de la ley, una vez que la Ley N.° 21.719 entre en vigencia (15 de octubre de 2027).
         </p>
 
         <h2>8. Menores de edad</h2>
