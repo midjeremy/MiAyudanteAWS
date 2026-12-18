@@ -148,12 +148,15 @@ body.portal-body {
 
 .btn-secundario {
     background-color: #f3f4f6;
+    color: var(--text-main);
     cursor: pointer;
-    /* si tenía opacity: 0.6; u otro valor similar, elimínalo */
 }
 
-.btn-secundario:hover {
-    filter: brightness(0.96);
+/* Al pasar el cursor (o con el teclado) toma el color principal, como la pestaña activa del perfil */
+.btn-secundario:not(:disabled):hover,
+.btn-secundario:not(:disabled):focus-visible {
+    background-color: var(--primary-light);
+    color: var(--primary-hover);
 }
 
 .btn-secundario:disabled,
