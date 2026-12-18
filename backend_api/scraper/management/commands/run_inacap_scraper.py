@@ -16,6 +16,7 @@ from selenium.common.exceptions import (
     InvalidSessionIdException, NoSuchWindowException, StaleElementReferenceException, TimeoutException,
     WebDriverException,
 )
+from urllib3.exceptions import MaxRetryError, ProtocolError, ReadTimeoutError
 
 # Importar modelos de la aplicación 'scraper'
 from scraper.catalogos import area_inacap, clasificar_area, clasificar_nivel, normalizar_jornada, normalizar_texto, region_de_sede
@@ -31,6 +32,10 @@ MINIMO_CARRERAS = 60
 INTENTOS_ARANCELES = 2
 # Mensajes de Chrome cuando la pestaña o la sesión murieron: ya no sirve seguir con el mismo navegador
 SENALES_NAVEGADOR_PERDIDO = ('no such window', 'tab crashed', 'session deleted', 'disconnected', 'invalid session id')
+# Chrome colgado: chromedriver (en localhost) no responde y Selenium corta a los 120 s con un error de urllib3
+# o de socket, no con WebDriverException. En el lote 25 (18/12/2026) así se perdieron 5 carreras seguidas sin
+# reintentar, y la cobertura del KPI-01 quedó en 93,42 %.
+ERRORES_CHROMEDRIVER = (ReadTimeoutError, MaxRetryError, ProtocolError, ConnectionError, TimeoutError)
 
 
 def clave_malla(url_carrera, nombre_carrera=''):
@@ -46,7 +51,7 @@ def clave_malla(url_carrera, nombre_carrera=''):
 
 
 def navegador_perdido(error):
-    if isinstance(error, (NoSuchWindowException, InvalidSessionIdException)):
+    if isinstance(error, (NoSuchWindowException, InvalidSessionIdException, *ERRORES_CHROMEDRIVER)):
         return True
     return isinstance(error, WebDriverException) and any(
         senal in str(error).lower() for senal in SENALES_NAVEGADOR_PERDIDO)

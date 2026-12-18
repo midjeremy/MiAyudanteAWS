@@ -68,6 +68,15 @@ class NavegadorPerdidoTests(SimpleTestCase):
         self.assertTrue(navegador_perdido(WebDriverException('unknown error: session deleted because of page crash')))
         self.assertTrue(navegador_perdido(WebDriverException('tab crashed')))
 
+    def test_detecta_chrome_colgado(self):
+        # Lote 25: chromedriver dejó de responder y Selenium cortó con un ReadTimeoutError de urllib3 (120 s)
+        from urllib3.exceptions import MaxRetryError, ReadTimeoutError
+
+        from scraper.management.commands.run_inacap_scraper import navegador_perdido
+        self.assertTrue(navegador_perdido(ReadTimeoutError(None, 'http://localhost:47469', 'Read timed out. (read timeout=120)')))
+        self.assertTrue(navegador_perdido(MaxRetryError(None, 'http://localhost:47469/session')))
+        self.assertTrue(navegador_perdido(ConnectionRefusedError('chromedriver no responde')))
+
     def test_fallos_puntuales_no_reinician_el_navegador(self):
         from selenium.common.exceptions import TimeoutException
 
