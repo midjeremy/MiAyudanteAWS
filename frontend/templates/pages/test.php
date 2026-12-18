@@ -152,6 +152,7 @@ function reparto_texto($valor): string {
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Test vocacional - Mi Ayudante</title>
+    <link rel="icon" type="image/png"  href="/static/img/Birrete.ico">
     <link rel="stylesheet" href="/static/css/carreras.css">
     <link rel="stylesheet" href="/static/css/test.css">
     <link rel="stylesheet" href="/static/css/responsive.css">
