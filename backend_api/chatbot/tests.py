@@ -110,6 +110,18 @@ class BuscarCarrerasTests(CatalogoMixin, TestCase):
         self.assertEqual(resultado['total_carreras'], 0)
         self.assertEqual(resultado['instituciones_disponibles'], ['Duoc UC', 'INACAP'])
 
+    def test_el_recorte_sigue_el_orden_alfabetico_y_no_la_institucion(self):
+        # Con un tope de 1 oferta, se lee la carrera que va primero por nombre (de INACAP), no la de Duoc UC,
+        # que antes iba primero solo porque «Duoc UC» va antes que «INACAP»
+        inacap = Institucion.objects.get(codigo='INACAP')
+        administracion = Carrera.objects.create(nombre_carrera='Administración de Empresas', institucion=inacap)
+        OfertaAcademica.objects.create(institucion=inacap, carrera=administracion,
+                                       sede=Sede.objects.get(nombre_sede='Renca'),
+                                       jornada=Jornada.objects.get(tipo_jornada='Diurna'))
+        with patch('chatbot.services.MAX_OFERTAS_LEIDAS', 1):
+            encontradas = self.carreras(terminos=['diseñ', 'administr'])
+        self.assertEqual(set(encontradas), {('INACAP', 'Administración de Empresas')})
+
     def test_exige_al_menos_un_criterio(self):
         self.assertIn('error', buscar_carreras())
         self.assertIn('error', buscar_carreras(terminos=['  ', 5], sede=None))
