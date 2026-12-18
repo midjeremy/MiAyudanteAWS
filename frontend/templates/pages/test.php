@@ -30,7 +30,7 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST' && isset($_GET['enviado'])) {
 // Con ?nuevo=1 (botón "Responder de nuevo") se muestra el test para contestarlo otra vez.
 $resultado_anterior = null;
 if ($token !== null && $_SERVER['REQUEST_METHOD'] !== 'POST' && $envio_previo === null && !isset($_GET['nuevo'])) {
-    $r = api_solicitud('GET', '/api/v1/ikigai/resultado/', null, $token);
+    $r = api_con_sesion('GET', '/api/v1/ikigai/resultado/');
     if ($r['codigo'] === 200 && is_array($r['datos'])) {
         $resultado_anterior = $r['datos'];
     }
@@ -42,9 +42,10 @@ if ($token !== null && $_SERVER['REQUEST_METHOD'] !== 'POST' && $envio_previo ==
 // Mostrar el resultado recién enviado (tras la redirección) tampoco es un intento nuevo.
 if ($_SERVER['REQUEST_METHOD'] !== 'POST' && $envio_previo === null && $resultado_anterior === null
     && empty($_SESSION['intento_test']) && !empty($datos_test['preguntas'])) {
-    $r_intento = api_post('/api/v1/ikigai/intentos/', [], $token);
-    if ($r_intento['codigo'] === 401 && $token !== null) {
-        $r_intento = api_post('/api/v1/ikigai/intentos/', []);  // token vencido: se cuenta sin sesión
+    // Con sesión, api_con_sesion renueva el token si venció (1 hora); si ni el de refresco sirve, se cuenta sin sesión
+    $r_intento = $token !== null ? api_con_sesion('POST', '/api/v1/ikigai/intentos/', []) : ['codigo' => 401];
+    if ($r_intento['codigo'] === 401) {
+        $r_intento = api_post('/api/v1/ikigai/intentos/', []);
     }
     if ($r_intento['codigo'] === 201 && !empty($r_intento['datos']['intento'])) {
         $_SESSION['intento_test'] = $r_intento['datos']['intento'];
@@ -90,9 +91,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && !empty($preguntas)) {
         if (!empty($_SESSION['intento_test'])) {
             $envio['intento'] = $_SESSION['intento_test'];
         }
-        $r = api_post('/api/v1/ikigai/resultado/', $envio, $token);
+        $r = $token !== null ? api_con_sesion('POST', '/api/v1/ikigai/resultado/', $envio) : api_post('/api/v1/ikigai/resultado/', $envio);
         if ($r['codigo'] === 401 && $token !== null) {
-            // El token venció: se calcula igual, pero sin guardar
+            // Ni el token de refresco sirve (más de 1 día): se calcula igual, pero sin guardar
             $r = api_post('/api/v1/ikigai/resultado/', $envio);
             $aviso = 'Tu sesión expiró, así que este resultado no quedó guardado. Inicia sesión de nuevo para guardarlo.';
         }
@@ -189,7 +190,7 @@ function reparto_texto($valor): string {
                     <div class="user-dropdown">
                         <a href="../perfil.php" class="dropdown-item">Perfil</a>
                         <div class="dropdown-divider"></div>
-                        <a href="../logout.php" class="dropdown-item logout-item">Cerrar sesión</a>
+                        <?= form_cerrar_sesion('dropdown-item logout-item') ?>
                     </div>
                 </details>
             <?php else: ?>

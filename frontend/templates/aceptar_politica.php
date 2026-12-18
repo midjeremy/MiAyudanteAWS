@@ -19,16 +19,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     } elseif (!isset($_POST['acepta_privacidad'], $_POST['mayor_14'])) {
         $error = 'Para seguir usando tu cuenta debes aceptar la política y declarar tener 14 años o más.';
     } else {
-        $r = api_solicitud('POST', '/api/v1/auth/consentimiento/',
-            ['acepta_privacidad' => true, 'mayor_14' => true], $_SESSION['token_acceso']);
+        $r = api_con_sesion('POST', '/api/v1/auth/consentimiento/', ['acepta_privacidad' => true, 'mayor_14' => true]);
         if ($r['codigo'] === 201) {
             unset($_SESSION['consentimiento_pendiente']);
             header('Location: index.php');
             exit;
         } elseif ($r['codigo'] === 401) {
-            // El token venció: se pide iniciar sesión de nuevo
-            header('Location: logout.php');
-            exit;
+            // Ni el token de refresco sirve (más de 1 día): se pide iniciar sesión de nuevo
+            sesion_expirada();
         } else {
             $error = $r['datos']['error'] ?? 'No pudimos guardar tu respuesta. Inténtalo más tarde.';
         }
@@ -76,10 +74,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     <button type="submit" class="btn-submit" style="margin-top: 15px;">Aceptar y continuar</button>
                 </form>
 
-                <p class="login-subtitle" style="margin-top: 20px; text-align: center;">
-                    ¿No quieres aceptarla? Puedes <a href="logout.php">cerrar sesión</a> y seguir usando la plataforma sin cuenta,
+                <div class="login-subtitle" style="margin-top: 20px; text-align: center;">
+                    ¿No quieres aceptarla? Puedes <?= form_cerrar_sesion('enlace-salir', 'cerrar sesión') ?> y seguir usando la plataforma sin cuenta,
                     o eliminar tu cuenta desde <a href="perfil.php#privacidad">tu perfil</a>.
-                </p>
+                </div>
             </div>
         </div>
     </div>

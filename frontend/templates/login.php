@@ -12,11 +12,19 @@ if (isset($_SESSION['usuario'])) {
     exit();
 }
 
+// La sesión venció del todo (ver sesion_expirada() en api.php)
+if (isset($_GET['expirada'])) {
+    $error = "Tu sesión expiró. Inicia sesión de nuevo para continuar.";
+}
+
 if ($_SERVER["REQUEST_METHOD"] == "POST") {
     $correo = trim($_POST["correo"] ?? "");
     $password = $_POST["password"] ?? "";
 
-    if (empty($correo) || empty($password)) {
+    if (!csrf_valido()) {
+        // Sin el token del formulario (otro sitio, o la página quedó abierta y la sesión se renovó)
+        $error = "La página expiró. Vuelve a intentarlo.";
+    } elseif (empty($correo) || empty($password)) {
         $error = "Por favor, completa todos los campos.";
     } else {
         // Django valida la contraseña y entrega un token JWT
@@ -105,6 +113,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
 
                 <!-- Formulario con autocomplete deshabilitado -->
                 <form action="login.php" method="POST" autocomplete="off">
+                    <?= csrf_campo() ?>
                     <div class="form-group">
                         <label for="correo">Correo electrónico</label>
                         <div class="input-with-icon">
