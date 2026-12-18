@@ -22,8 +22,6 @@ if ($nombreCompleto === '') {
 
 $correo = $usuario['correo'] ?? $usuario['email'] ?? 'Sin correo registrado';
 $tipoEstudiante = $usuario['tipo'] ?? 'Estudiante';
-$ciudad = $usuario['ciudad'] ?? 'No especificada';
-$institucion = $usuario['institucion'] ?? 'No especificada';
 $avatar = !empty($usuario['avatar']) ? $usuario['avatar'] : '/static/img/gato-avatar.png';
 
 // Carreras guardadas en la cuenta (las mismas que se ven en guardados.php)
@@ -189,14 +187,6 @@ function fecha_corta(?string $iso): string {
                     <div>
                         <dt>Correo electrónico</dt>
                         <dd><?= htmlspecialchars($correo) ?></dd>
-                    </div>
-                    <div>
-                        <dt>Ciudad</dt>
-                        <dd><?= htmlspecialchars($ciudad) ?></dd>
-                    </div>
-                    <div>
-                        <dt>Institución o casa de estudios</dt>
-                        <dd><?= htmlspecialchars($institucion) ?></dd>
                     </div>
                 </dl>
 
