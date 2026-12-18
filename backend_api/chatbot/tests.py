@@ -8,7 +8,8 @@ from django.test import SimpleTestCase, TestCase
 from rest_framework.test import APIClient
 
 from chatbot.services import (
-    MAX_RONDAS_BUSQUEDA, MAX_TOKENS_RESPUESTA, buscar_carreras, generar_respuesta_rag, quitar_markdown,
+    MAX_RONDAS_BUSQUEDA, MAX_TOKENS_RESPUESTA, SIN_DATO, buscar_carreras, generar_respuesta_rag, prompt_sistema,
+    quitar_markdown,
 )
 from chatbot.views import limpiar_historial
 from scraper.models import Carrera, Institucion, Jornada, OfertaAcademica, Sede
@@ -58,6 +59,8 @@ class CatalogoMixin:
         informatica = Carrera.objects.create(
             nombre_carrera='Ingeniería en Informática', institucion=inacap, duracion_semestres=8,
         )
+        # Como las carreras online de Duoc UC: sin duración ni título publicados
+        ciberseguridad = Carrera.objects.create(nombre_carrera='Ingeniería en Ciberseguridad', institucion=duoc)
         OfertaAcademica.objects.create(
             institucion=duoc, carrera=diseno, sede=maipu, jornada=diurna,
             arancel_mensual_clp=Decimal('322000'), matricula_clp=Decimal('138000'),
@@ -74,6 +77,7 @@ class CatalogoMixin:
             institucion=inacap, carrera=informatica, sede=renca, jornada=vespertina,
             arancel_anual_clp=Decimal('3256000'), matricula_clp=Decimal('161000'),
         )
+        OfertaAcademica.objects.create(institucion=duoc, carrera=ciberseguridad, sede=san_joaquin, jornada=diurna)
 
 
 class BuscarCarrerasTests(CatalogoMixin, TestCase):
@@ -104,6 +108,29 @@ class BuscarCarrerasTests(CatalogoMixin, TestCase):
     def test_filtra_por_sede_y_jornada(self):
         self.assertEqual(set(self.carreras(sede='maipu')), {('Duoc UC', 'Diseño Gráfico')})
         self.assertEqual(set(self.carreras(jornada='vespertina', instituciones='inacap')), {('INACAP', 'Ingeniería en Informática')})
+
+    def test_busqueda_amplia_no_pierde_la_carrera_que_mejor_coincide(self):
+        inacap = Institucion.objects.get(codigo='INACAP')
+        renca = Sede.objects.get(nombre_sede='Renca')
+        diurna = Jornada.objects.get(tipo_jornada='Diurna')
+        for i in range(15):  # Más ingenierías que MAX_CARRERAS, todas antes de "Informática" en orden alfabético
+            carrera = Carrera.objects.create(nombre_carrera=f'Ingeniería en Agro {i:02d}', institucion=inacap)
+            OfertaAcademica.objects.create(institucion=inacap, carrera=carrera, sede=renca, jornada=diurna)
+        resultado = buscar_carreras(terminos=['ingenier', 'informat'], instituciones=['INACAP'])
+        self.assertEqual(resultado['carreras'][0]['carrera'], 'Ingeniería en Informática')
+        self.assertIn('aviso', resultado)
+
+    def test_informa_el_total_de_sedes(self):
+        diseno = self.carreras(terminos=['diseño'])[('Duoc UC', 'Diseño Gráfico')]
+        self.assertEqual(diseno['total_sedes'], 2)
+        self.assertNotIn('sedes_no_listadas', diseno)
+
+    def test_datos_faltantes_se_marcan_para_que_no_se_inventen(self):
+        ciberseguridad = self.carreras(terminos=['ciberseg'])[('Duoc UC', 'Ingeniería en Ciberseguridad')]
+        self.assertEqual(ciberseguridad['duracion'], SIN_DATO)
+        self.assertEqual(ciberseguridad['titulo'], SIN_DATO)
+        self.assertEqual(ciberseguridad['aranceles'], SIN_DATO)
+        self.assertNotIn('aranceles', self.carreras(terminos=['diseño'])[('Duoc UC', 'Diseño Gráfico')])
 
     def test_sin_resultados_sugiere_instituciones(self):
         resultado = buscar_carreras(terminos=['astronom'])
@@ -196,6 +223,12 @@ class LatenciaTests(CatalogoMixin, TestCase):
         self.assertEqual(texto, 'Diseño Gráfico en Duoc UC')
         self.assertTrue(all(s['max_tokens'] == MAX_TOKENS_RESPUESTA for s in cliente.solicitudes))
         self.assertRegex(registro.output[0], r'Asistente respondió en \d+\.\d\d s \(2 llamadas a OpenAI\)')
+
+    def test_prompt_pide_todas_las_busquedas_en_un_turno_y_no_inventar(self):
+        prompt = prompt_sistema()
+        self.assertIn('en el mismo turno', prompt)
+        self.assertIn(SIN_DATO, prompt)
+        self.assertIn('80 palabras', prompt)
 
     def test_quita_markdown(self):
         texto = '## Opciones\n* **INACAP**: $161.000\n- __Duoc UC__\nPrecio 2 * 3'
