@@ -109,6 +109,22 @@ class BuscarCarrerasTests(CatalogoMixin, TestCase):
         self.assertEqual(set(self.carreras(sede='maipu')), {('Duoc UC', 'Diseño Gráfico')})
         self.assertEqual(set(self.carreras(jornada='vespertina', instituciones='inacap')), {('INACAP', 'Ingeniería en Informática')})
 
+    def test_busqueda_amplia_no_pierde_la_carrera_que_mejor_coincide(self):
+        inacap = Institucion.objects.get(codigo='INACAP')
+        renca = Sede.objects.get(nombre_sede='Renca')
+        diurna = Jornada.objects.get(tipo_jornada='Diurna')
+        for i in range(15):  # Más ingenierías que MAX_CARRERAS, todas antes de "Informática" en orden alfabético
+            carrera = Carrera.objects.create(nombre_carrera=f'Ingeniería en Agro {i:02d}', institucion=inacap)
+            OfertaAcademica.objects.create(institucion=inacap, carrera=carrera, sede=renca, jornada=diurna)
+        resultado = buscar_carreras(terminos=['ingenier', 'informat'], instituciones=['INACAP'])
+        self.assertEqual(resultado['carreras'][0]['carrera'], 'Ingeniería en Informática')
+        self.assertIn('aviso', resultado)
+
+    def test_informa_el_total_de_sedes(self):
+        diseno = self.carreras(terminos=['diseño'])[('Duoc UC', 'Diseño Gráfico')]
+        self.assertEqual(diseno['total_sedes'], 2)
+        self.assertNotIn('sedes_no_listadas', diseno)
+
     def test_datos_faltantes_se_marcan_para_que_no_se_inventen(self):
         ciberseguridad = self.carreras(terminos=['ciberseg'])[('Duoc UC', 'Ingeniería en Ciberseguridad')]
         self.assertEqual(ciberseguridad['duracion'], SIN_DATO)

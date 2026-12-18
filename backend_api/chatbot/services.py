@@ -18,7 +18,9 @@ MODELO = "gpt-4o-mini"
 MAX_RONDAS_BUSQUEDA = 4
 # Segundos para responder: chat.php espera 50 y Nginx 60
 TIEMPO_MAXIMO = 40
-MAX_OFERTAS_LEIDAS = 400
+# Tope de seguridad: el catálogo completo tiene ~1.700 ofertas. Con 400 se cortaba antes de agrupar y una búsqueda
+# amplia (p. ej. ['ingenier', 'informat'] en INACAP) perdía carreras enteras como Ingeniería en Informática.
+MAX_OFERTAS_LEIDAS = 3000
 # KPI-02 (latencia < 3,5 s): lo que devuelve buscar_carreras se le vuelve a enviar al modelo, así que cada carrera y
 # sede de más alarga la segunda llamada. Con 10 carreras y 6 sedes (más el total de sedes) alcanza para comparar.
 MAX_CARRERAS = 10
@@ -152,9 +154,10 @@ def resumir_carrera(grupo):
         resumen["menciones"] = grupo["menciones"]
 
     sedes = sorted(grupo["sedes"])
+    resumen["total_sedes"] = len(sedes)
     resumen["sedes"] = sedes[:MAX_SEDES]
     if len(sedes) > MAX_SEDES:
-        resumen["otras_sedes"] = len(sedes) - MAX_SEDES
+        resumen["sedes_no_listadas"] = len(sedes) - MAX_SEDES
     resumen["jornadas"] = sorted(grupo["jornadas"])
 
     for nombre, valores in grupo["costos"].items():
@@ -223,9 +226,16 @@ def buscar_carreras(terminos=None, instituciones=None, sede="", jornada=""):
             "instituciones_disponibles": disponibles,
         }
 
+    # Primero las carreras cuyo nombre coincide con más términos: con ['ingenier', 'informat'], Ingeniería en
+    # Informática va antes que Ingeniería en Ciberseguridad aunque el orden alfabético diga lo contrario
+    def coincidencias(grupo):
+        nombre = normalizar(grupo["carrera"])
+        return sum(termino in nombre for termino in terminos)
+
+    ordenados = sorted(grupos.values(), key=lambda g: (-coincidencias(g), g["institucion"], g["carrera"]))
     # Al recortar se alternan las instituciones para que una comparación no quede solo con una
     por_institucion = {}
-    for grupo in grupos.values():
+    for grupo in ordenados:
         por_institucion.setdefault(grupo["institucion"], []).append(grupo)
     intercaladas = [grupo for fila in zip_longest(*por_institucion.values()) for grupo in fila if grupo]
 
