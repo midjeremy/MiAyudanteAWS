@@ -62,8 +62,8 @@ INACAP.
    SECRET_KEY=una-clave-larga-solo-para-desarrollo
    DEBUG=True
    ALLOWED_HOSTS=127.0.0.1,localhost
-   DB_NAME=miayudante
-   DB_USER=postgres
+   DB_NAME=DB_NAME
+   DB_USER=DB_USER
    DB_PASSWORD=...
    DB_HOST=127.0.0.1
    OPENAI_API_KEY=...        # solo para probar el asistente
